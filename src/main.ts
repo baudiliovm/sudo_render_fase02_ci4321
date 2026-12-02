@@ -1,3 +1,4 @@
+import atlasUrl from "./assets/hud.png";
 import { createGameState, updateGameState } from "./game/state";
 import { createKeyboardInput } from "./input/keyboard";
 import { createRenderer } from "./rendering/renderer";
@@ -6,27 +7,42 @@ import { createScene } from "./scene/scene";
 import "./styles/main.css";
 import { createHud } from "./ui/hud";
 
-const canvas = document.createElement("canvas");
-canvas.setAttribute(
-  "aria-label",
-  "Tanque frente a tres objetivos esféricos en un campo de tiro",
-);
-const stage = document.getElementById("stage");
-if (!stage) throw new Error("Stage element not found.");
-stage.append(canvas);
+const stage = document.querySelector<HTMLCanvasElement>("#stage");
+if (!stage) throw new Error("Canvas element not found.");
+const canvas = stage;
 
 const renderer = createRenderer(canvas);
+const atlas = await renderer.loadTexture(atlasUrl, "nearest");
 const state = createGameState();
-const notify = createHud(state);
 const keyboard = createKeyboardInput(window);
+const viewport = { width: 1, height: 1 };
 let lastTime: number | null = null;
 
 function render(): void {
   const camera = getInitialCamera(state, canvas.width / canvas.height);
-  renderer.render(createScene(state), camera);
+  const overlay = createHud(atlas, viewport, {
+    camera: camera.mode,
+    hits: state.hitTargets.filter(Boolean).length,
+    targetCount: state.hitTargets.length,
+    power: state.powerLevel,
+  });
+  renderer.render(createScene(state), camera, overlay);
 }
 
-render();
+function resize(): void {
+  viewport.width = Math.max(1, canvas.clientWidth);
+  viewport.height = Math.max(1, canvas.clientHeight);
+  const ratio = Math.min(window.devicePixelRatio, 2);
+  renderer.resize(
+    Math.max(1, Math.round(viewport.width * ratio)),
+    Math.max(1, Math.round(viewport.height * ratio)),
+  );
+  render();
+}
+
+resize();
+new ResizeObserver(resize).observe(canvas);
+window.addEventListener("resize", resize);
 
 document.addEventListener("visibilitychange", () => {
   lastTime = null;
@@ -35,7 +51,7 @@ document.addEventListener("visibilitychange", () => {
 function frame(now: number): void {
   const dt = lastTime === null ? 0 : Math.min((now - lastTime) / 1000, 0.1);
   lastTime = now;
-  if (updateGameState(state, keyboard.read(), dt, notify)) {
+  if (updateGameState(state, keyboard.read(), dt)) {
     render();
   }
   requestAnimationFrame(frame);

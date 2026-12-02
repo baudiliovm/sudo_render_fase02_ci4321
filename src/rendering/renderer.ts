@@ -1,5 +1,5 @@
-import { mat3 } from "gl-matrix";
-import { CANVAS_HEIGHT, CANVAS_WIDTH, CLEAR_COLOR } from "../config/rendering";
+import { mat3, mat4 } from "gl-matrix";
+import { CLEAR_COLOR } from "../config/rendering";
 import type { SceneCamera } from "../scene/camera";
 import {
   ATTRIB,
@@ -18,7 +18,7 @@ import {
   type MeshData,
 } from "./geometry";
 
-import type { SceneObject } from "./types";
+import type { SceneObject, SceneOverlay } from "./types";
 
 function uploadMesh(gl: WebGL2RenderingContext, data: MeshData) {
   const vao = gl.createVertexArray();
@@ -47,9 +47,6 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   if (!context) throw new Error("WebGL2 is not available.");
   const gl: WebGL2RenderingContext = context;
   const ff = createFixedFunction(gl, { debug: true });
-  canvas.width = CANVAS_WIDTH;
-  canvas.height = CANVAS_HEIGHT;
-  gl.viewport(0, 0, canvas.width, canvas.height);
   gl.clearColor(...CLEAR_COLOR);
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.CULL_FACE);
@@ -67,8 +64,47 @@ export function createRenderer(canvas: HTMLCanvasElement) {
     quad: uploadMesh(gl, createQuad()),
   };
   const normal = mat3.create();
+  const fullTexture = mat3.create();
+  const overlayView = mat4.create();
+  const overlayProjection = mat4.create();
+
+  function drawObject(object: SceneObject): void {
+    const mesh = meshes[object.mesh];
+    if (object.texture) {
+      ff.enable(TEXTURE_2D);
+      gl.bindTexture(gl.TEXTURE_2D, object.texture);
+      ff.setTextureMatrix(object.textureMatrix ?? fullTexture);
+    } else {
+      ff.disable(TEXTURE_2D);
+    }
+    ff.setModelMatrix(object.model);
+    if (object.unlit) {
+      ff.disable(LIGHTING);
+      ff.setColor(object.color);
+    } else {
+      if (!mat3.normalFromMat4(normal, object.model))
+        throw new Error("Invalid model transform.");
+      ff.setNormalMatrix(normal);
+      ff.enable(LIGHTING);
+      ff.setMaterial({
+        ambient: object.color,
+        diffuse: object.color,
+        specular: [0.08, 0.08, 0.08],
+        shininess: 16,
+      });
+    }
+    gl.bindVertexArray(mesh.vao);
+    ff.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
+  }
 
   return {
+    resize(width: number, height: number): void {
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      gl.viewport(0, 0, width, height);
+    },
     async loadTexture(url: string, filter: "linear" | "nearest" = "linear") {
       const image = new Image();
       image.src = url;
@@ -90,37 +126,27 @@ export function createRenderer(canvas: HTMLCanvasElement) {
       gl.bindTexture(gl.TEXTURE_2D, null);
       return texture;
     },
-    render(objects: readonly SceneObject[], camera: SceneCamera): void {
+    render(
+      objects: readonly SceneObject[],
+      camera: SceneCamera,
+      overlay?: SceneOverlay,
+    ): void {
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       ff.setViewMatrix(camera.view);
       ff.setProjectionMatrix(camera.projection);
       gl.activeTexture(gl.TEXTURE0 + TEXTURE_UNIT);
-      for (const object of objects) {
-        const mesh = meshes[object.mesh];
-        if (object.texture) {
-          ff.enable(TEXTURE_2D);
-          gl.bindTexture(gl.TEXTURE_2D, object.texture);
-        } else {
-          ff.disable(TEXTURE_2D);
-        }
-        ff.setModelMatrix(object.model);
-        if (!mat3.normalFromMat4(normal, object.model))
-          throw new Error("Invalid model transform.");
-        ff.setNormalMatrix(normal);
-        if (object.unlit) {
-          ff.disable(LIGHTING);
-          ff.setColor(object.color);
-        } else {
-          ff.enable(LIGHTING);
-          ff.setMaterial({
-            ambient: object.color,
-            diffuse: object.color,
-            specular: [0.08, 0.08, 0.08],
-            shininess: 16,
-          });
-        }
-        gl.bindVertexArray(mesh.vao);
-        ff.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
+      for (const object of objects) drawObject(object);
+
+      if (overlay) {
+        ff.setViewMatrix(overlayView);
+        mat4.ortho(overlayProjection, 0, overlay.width, 0, overlay.height, -1, 1);
+        ff.setProjectionMatrix(overlayProjection);
+        gl.disable(gl.DEPTH_TEST);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        for (const object of overlay.objects) drawObject(object);
+        gl.disable(gl.BLEND);
+        gl.enable(gl.DEPTH_TEST);
       }
       gl.bindVertexArray(null);
     },

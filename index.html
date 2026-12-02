@@ -4,27 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Sudo Render · Fase 02</title>
+    <link rel="icon" href="data:," />
   </head>
   <body>
-    <header>
-      <h1>Sudo Render · Fase 02</h1>
-      <span class="hint"
-        ><kbd>W</kbd> <kbd>S</kbd> Avanzar y retroceder · <kbd>A</kbd> <kbd>D</kbd> Girar ·
-        <kbd>←</kbd> <kbd>→</kbd> Torreta · <kbd>↑</kbd>
-        <kbd>↓</kbd> Elevación · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> Fuerza ·
-        <kbd>7</kbd> <kbd>8</kbd> <kbd>9</kbd> Dificultad ·
-        <kbd>Espacio</kbd> Disparar · <kbd>R</kbd> Reiniciar</span
-      >
-    </header>
-    <div class="game-status" aria-label="Estado de la partida">
-      <span>Aciertos: <strong id="hit-count">0/3</strong></span>
-      <span>Disparos: <strong id="shot-count">0</strong></span>
-      <span>Dificultad: <strong id="difficulty-name">Normal</strong></span>
-      <span id="game-message" role="status" aria-live="polite"></span>
-    </div>
-    <main>
-      <div id="stage"></div>
-    </main>
+    <canvas id="stage" aria-label="Campo de tiro de Sudo Render"></canvas>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
