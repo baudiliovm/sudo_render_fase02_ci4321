@@ -8,6 +8,7 @@ export interface SceneObject {
   model: ReadonlyMat4;
   color: Color;
   unlit?: boolean;
+  transparent?: boolean;
   texture?: WebGLTexture;
   textureMatrix?: ReadonlyMat3;
 }

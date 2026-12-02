@@ -1,4 +1,5 @@
 import atlasUrl from "./assets/hud.png";
+import bushUrl from "./assets/bush.png";
 import { createGameState, updateGameState } from "./game/state";
 import { createKeyboardInput } from "./input/keyboard";
 import { createRenderer } from "./rendering/renderer";
@@ -12,7 +13,10 @@ if (!stage) throw new Error("Canvas element not found.");
 const canvas = stage;
 
 const renderer = createRenderer(canvas);
-const atlas = await renderer.loadTexture(atlasUrl, "nearest");
+const [atlas, bushTexture] = await Promise.all([
+  renderer.loadTexture(atlasUrl, "nearest"),
+  renderer.loadTexture(bushUrl, "nearest"),
+]);
 const state = createGameState();
 const keyboard = createKeyboardInput(window);
 const viewport = { width: 1, height: 1 };
@@ -26,7 +30,7 @@ function render(): void {
     targetCount: state.hitTargets.length,
     power: state.powerLevel,
   });
-  renderer.render(createScene(state), camera, overlay);
+  renderer.render(createScene(state, camera.eye, bushTexture), camera, overlay);
 }
 
 function resize(): void {

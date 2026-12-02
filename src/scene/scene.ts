@@ -1,8 +1,9 @@
 import { mat4, type ReadonlyVec3 } from "gl-matrix";
 import { COLORS, GROUND, TARGETS } from "../config/scene";
 import { getTargetPosition } from "../game/targets";
-import type { GameState } from "../game/types";
+import type { GameState, Vec3 } from "../game/types";
 import type { SceneObject } from "../rendering/types";
+import { createBillboards } from "./billboards";
 import { createProjectile } from "./projectile";
 import { createTank } from "./turret";
 
@@ -11,7 +12,11 @@ export function transform(position: ReadonlyVec3, scale: ReadonlyVec3): mat4 {
   return mat4.scale(model, model, scale);
 }
 
-export function createScene(state: GameState): SceneObject[] {
+export function createScene(
+  state: GameState,
+  eye: Vec3,
+  bushTexture: WebGLTexture,
+): SceneObject[] {
   const objects: SceneObject[] = [
     {
       mesh: "plane",
@@ -32,5 +37,6 @@ export function createScene(state: GameState): SceneObject[] {
   }
   objects.push(...createTank(state, state.powerLevel));
   objects.push(createProjectile(state, state.projectile));
+  objects.push(...createBillboards(eye, bushTexture));
   return objects;
 }

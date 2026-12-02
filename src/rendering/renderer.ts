@@ -50,6 +50,7 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   gl.clearColor(...CLEAR_COLOR);
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.CULL_FACE);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
   ff.enable(LIGHTING);
   ff.setGlobalAmbient([0.36, 0.36, 0.38]);
@@ -135,7 +136,23 @@ export function createRenderer(canvas: HTMLCanvasElement) {
       ff.setViewMatrix(camera.view);
       ff.setProjectionMatrix(camera.projection);
       gl.activeTexture(gl.TEXTURE0 + TEXTURE_UNIT);
-      for (const object of objects) drawObject(object);
+      const transparent: SceneObject[] = [];
+      for (const object of objects) {
+        if (object.transparent) transparent.push(object);
+        else drawObject(object);
+      }
+
+      if (transparent.length > 0) {
+        const { view } = camera;
+        const depth = ({ model }: SceneObject) =>
+          view[2] * model[12] + view[6] * model[13] + view[10] * model[14];
+        transparent.sort((a, b) => depth(a) - depth(b));
+        gl.enable(gl.BLEND);
+        gl.depthMask(false);
+        for (const object of transparent) drawObject(object);
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+      }
 
       if (overlay) {
         ff.setViewMatrix(overlayView);
@@ -143,7 +160,6 @@ export function createRenderer(canvas: HTMLCanvasElement) {
         ff.setProjectionMatrix(overlayProjection);
         gl.disable(gl.DEPTH_TEST);
         gl.enable(gl.BLEND);
-        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         for (const object of overlay.objects) drawObject(object);
         gl.disable(gl.BLEND);
         gl.enable(gl.DEPTH_TEST);
