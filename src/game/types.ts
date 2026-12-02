@@ -1,7 +1,11 @@
 export type Vec3 = readonly [number, number, number];
 
-export interface TurretPose {
+export interface TankPose {
   x: number;
+  z: number;
+  /** Body orientation and relative turret orientation, in radians. */
+  bodyYaw: number;
+  turretYaw: number;
   /** Elevation in degrees, measured from the ground. */
   elevation: number;
 }
@@ -10,7 +14,9 @@ export type PowerLevel = 1 | 2 | 3;
 export type Difficulty = "normal" | "hard" | "extreme";
 
 export interface AimingInput {
-  horizontal: number;
+  drive: number;
+  bodyTurn: number;
+  turretTurn: number;
   elevation: number;
   powerLevel?: PowerLevel;
   fire: boolean;
@@ -26,7 +32,7 @@ export interface ActiveProjectile {
   elapsed: number;
 }
 
-export interface GameState extends TurretPose {
+export interface GameState extends TankPose {
   powerLevel: PowerLevel;
   projectile: ActiveProjectile | null;
   hitTargets: boolean[];

@@ -1,5 +1,6 @@
 import { AIMING } from "../config/gameplay";
 import { TARGETS } from "../config/scene";
+import { moveTank } from "./movement";
 import { firstImpact, launchProjectile } from "./physics";
 import { getTargetPosition } from "./targets";
 import type { AimingInput, GameEvent, GameState } from "./types";
@@ -7,6 +8,9 @@ import type { AimingInput, GameEvent, GameState } from "./types";
 export function createGameState(): GameState {
   return {
     x: 0,
+    z: 0,
+    bodyYaw: 0,
+    turretYaw: 0,
     elevation: AIMING.initialElevation,
     powerLevel: 1,
     projectile: null,
@@ -33,7 +37,6 @@ export function updateGameState(
     return true;
   }
 
-  const { x, elevation, powerLevel } = state;
   let changed = false;
   if (input.difficulty !== undefined && input.difficulty !== state.difficulty) {
     state.difficulty = input.difficulty;
@@ -41,28 +44,22 @@ export function updateGameState(
     onEvent?.({ kind: "difficulty", difficulty: state.difficulty });
     changed = true;
   }
-  if (input.powerLevel !== undefined) state.powerLevel = input.powerLevel;
+  if (input.powerLevel !== undefined && input.powerLevel !== state.powerLevel) {
+    state.powerLevel = input.powerLevel;
+    changed = true;
+  }
 
-  state.x = Math.max(
-    AIMING.minX,
-    Math.min(
-      AIMING.maxX,
-      state.x + input.horizontal * AIMING.movementSpeed * dt,
-    ),
-  );
-  state.elevation = Math.max(
-    AIMING.minElevation,
-    Math.min(
-      AIMING.maxElevation,
-      state.elevation + input.elevation * AIMING.elevationSpeed * dt,
-    ),
-  );
-
-  changed =
-    changed ||
-    state.x !== x ||
-    state.elevation !== elevation ||
-    state.powerLevel !== powerLevel;
+  const nextPose = moveTank(state, input, dt);
+  if (
+    nextPose.x !== state.x ||
+    nextPose.z !== state.z ||
+    nextPose.bodyYaw !== state.bodyYaw ||
+    nextPose.turretYaw !== state.turretYaw ||
+    nextPose.elevation !== state.elevation
+  ) {
+    Object.assign(state, nextPose);
+    changed = true;
+  }
   if (input.fire && state.projectile === null) {
     state.projectile = launchProjectile(state, state.powerLevel);
     state.shotsFired++;

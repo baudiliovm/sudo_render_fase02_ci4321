@@ -1,5 +1,10 @@
 import type { Color } from "../vendor/ff/ff";
 
+export const GROUND = {
+  center: [0, 0, -35],
+  size: [80, 1, 120],
+} as const;
+
 export const COLORS = {
   ground: [0.55, 0.3, 0.14],
   target: [0.95, 0.22, 0.065],

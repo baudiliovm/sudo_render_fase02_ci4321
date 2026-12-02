@@ -1,10 +1,10 @@
 import { mat4, type ReadonlyVec3 } from "gl-matrix";
-import { COLORS, TARGETS } from "../config/scene";
+import { COLORS, GROUND, TARGETS } from "../config/scene";
 import { getTargetPosition } from "../game/targets";
 import type { GameState } from "../game/types";
 import type { SceneObject } from "../rendering/types";
 import { createProjectile } from "./projectile";
-import { createTurret } from "./turret";
+import { createTank } from "./turret";
 
 export function transform(position: ReadonlyVec3, scale: ReadonlyVec3): mat4 {
   const model = mat4.fromTranslation(mat4.create(), position);
@@ -15,7 +15,7 @@ export function createScene(state: GameState): SceneObject[] {
   const objects: SceneObject[] = [
     {
       mesh: "plane",
-      model: transform([0, 0, -35], [80, 1, 120]),
+      model: transform(GROUND.center, GROUND.size),
       color: COLORS.ground,
     },
   ];
@@ -30,7 +30,7 @@ export function createScene(state: GameState): SceneObject[] {
       color: COLORS.target,
     });
   }
-  objects.push(...createTurret(state, state.powerLevel));
+  objects.push(...createTank(state, state.powerLevel));
   objects.push(createProjectile(state, state.projectile));
   return objects;
 }

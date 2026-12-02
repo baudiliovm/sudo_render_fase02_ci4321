@@ -1,5 +1,6 @@
-import { mat3, mat4 } from "gl-matrix";
+import { mat3 } from "gl-matrix";
 import { CANVAS_HEIGHT, CANVAS_WIDTH, CLEAR_COLOR } from "../config/rendering";
+import type { SceneCamera } from "../scene/camera";
 import {
   ATTRIB,
   createFixedFunction,
@@ -57,18 +58,6 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   ff.setGlobalAmbient([0.36, 0.36, 0.38]);
   ff.setLight(0, { position: [-3, 7, 4, 0], diffuse: [0.75, 0.73, 0.7] });
   ff.enableLight(0);
-  ff.setViewMatrix(
-    mat4.lookAt(mat4.create(), [0, 11, 18], [0, 4, -16], [0, 1, 0]),
-  );
-  ff.setProjectionMatrix(
-    mat4.perspective(
-      mat4.create(),
-      (55 * Math.PI) / 180,
-      CANVAS_WIDTH / CANVAS_HEIGHT,
-      0.1,
-      180,
-    ),
-  );
 
   const meshes = {
     plane: uploadMesh(gl, createPlane()),
@@ -101,8 +90,10 @@ export function createRenderer(canvas: HTMLCanvasElement) {
       gl.bindTexture(gl.TEXTURE_2D, null);
       return texture;
     },
-    render(objects: readonly SceneObject[]): void {
+    render(objects: readonly SceneObject[], camera: SceneCamera): void {
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      ff.setViewMatrix(camera.view);
+      ff.setProjectionMatrix(camera.projection);
       gl.activeTexture(gl.TEXTURE0 + TEXTURE_UNIT);
       for (const object of objects) {
         const mesh = meshes[object.mesh];

@@ -18,6 +18,10 @@ const DIFFICULTY_KEYS = new Map<string, Difficulty>([
 ]);
 
 const CONTROL_KEYS = new Set([
+  "KeyW",
+  "KeyS",
+  "KeyA",
+  "KeyD",
   "ArrowLeft",
   "ArrowRight",
   "ArrowUp",
@@ -96,8 +100,9 @@ export function createKeyboardInput(target: Window) {
       pendingReset = false;
       pendingDifficulty = undefined;
       return {
-        horizontal:
-          Number(held.has("ArrowRight")) - Number(held.has("ArrowLeft")),
+        drive: Number(held.has("KeyW")) - Number(held.has("KeyS")),
+        bodyTurn: Number(held.has("KeyA")) - Number(held.has("KeyD")),
+        turretTurn: Number(held.has("ArrowLeft")) - Number(held.has("ArrowRight")),
         elevation: Number(held.has("ArrowUp")) - Number(held.has("ArrowDown")),
         powerLevel,
         fire,

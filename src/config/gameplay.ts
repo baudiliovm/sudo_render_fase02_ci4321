@@ -1,11 +1,16 @@
 export const AIMING = {
-  minX: -8,
-  maxX: 8,
   movementSpeed: 6,
+  bodyTurnSpeed: Math.PI * 0.65,
+  turretTurnSpeed: Math.PI * 0.75,
   initialElevation: 35,
   minElevation: 5,
   maxElevation: 90,
   elevationSpeed: 45,
+} as const;
+
+export const CHASSIS = {
+  width: 3,
+  length: 2.8,
 } as const;
 
 export const PROJECTILE = {

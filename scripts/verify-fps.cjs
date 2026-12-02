@@ -21,7 +21,9 @@ const { createGameState, updateGameState } = require("../src/game/state.ts");
 const { getTargetPosition } = require("../src/game/targets.ts");
 
 const noInput = () => ({
-  horizontal: 0,
+  drive: 0,
+  bodyTurn: 0,
+  turretTurn: 0,
   elevation: 0,
   fire: false,
   reset: false,
@@ -116,3 +118,19 @@ assert.ok(state.hitTargets.every((hit) => !hit));
 
 console.log("OK: simulated 30 vs 144 FPS in all three difficulty modes.");
 console.log("OK: targets move, victory triggers once and R resets the game.");
+
+const tank = createGameState();
+updateGameState(tank, { ...noInput(), bodyTurn: 1 }, 1 / 1.3);
+updateGameState(tank, { ...noInput(), drive: 1, fire: true }, 0.1);
+const shot = tank.projectile;
+assert.ok(shot && shot.velocity[0] < -9);
+assert.ok(Math.abs(shot.velocity[2]) < 1e-5);
+assert.ok(tank.x < -0.5 && Math.abs(tank.z) < 1e-5);
+const { origin, velocity } = shot;
+updateGameState(tank, { ...noInput(), turretTurn: -1, elevation: 1, fire: true }, 0.1);
+assert.strictEqual(tank.projectile.origin, origin);
+assert.strictEqual(tank.projectile.velocity, velocity);
+assert.equal(tank.shotsFired, 1);
+updateGameState(tank, { ...noInput(), reset: true }, 0);
+assert.deepEqual(tank, createGameState());
+console.log("OK: the cannon follows the tank and shots already in flight keep their heading.");

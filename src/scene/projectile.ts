@@ -2,12 +2,12 @@ import { mat4 } from "gl-matrix";
 import { PROJECTILE } from "../config/gameplay";
 import { COLORS } from "../config/scene";
 import { projectilePosition } from "../game/physics";
-import type { ActiveProjectile, TurretPose } from "../game/types";
+import type { ActiveProjectile, TankPose } from "../game/types";
 import type { SceneObject } from "../rendering/types";
-import { getTurretTransforms } from "./turret";
+import { getTankTransforms } from "./turret";
 
-export function createLoadedProjectile(pose: TurretPose): SceneObject {
-  const { muzzle } = getTurretTransforms(pose);
+function createLoadedProjectile(pose: TankPose): SceneObject {
+  const { muzzle } = getTankTransforms(pose);
   // Offset by the radius so the sphere rests against the mouth of the tube.
   const model = mat4.translate(mat4.create(), muzzle, [
     0,
@@ -23,7 +23,7 @@ export function createLoadedProjectile(pose: TurretPose): SceneObject {
 }
 
 export function createProjectile(
-  pose: TurretPose,
+  pose: TankPose,
   shot: ActiveProjectile | null,
 ): SceneObject {
   if (shot === null) return createLoadedProjectile(pose);

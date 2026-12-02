@@ -1,26 +1,25 @@
 import { PROJECTILE } from "../config/gameplay";
-import { getTurretTransforms } from "../scene/turret";
-import type { ActiveProjectile, PowerLevel, TurretPose, Vec3 } from "./types";
+import { getTankTransforms } from "../scene/turret";
+import type { ActiveProjectile, PowerLevel, TankPose, Vec3 } from "./types";
 
 export function launchProjectile(
-  pose: TurretPose,
+  pose: TankPose,
   powerLevel: PowerLevel,
 ): ActiveProjectile {
-  const { muzzle } = getTurretTransforms(pose);
-  const angle = (pose.elevation * Math.PI) / 180;
+  const { muzzle } = getTankTransforms(pose);
   const speed = PROJECTILE.speeds[powerLevel - 1];
-  const direction: Vec3 = [0, Math.sin(angle), -Math.cos(angle)];
+  const direction: Vec3 = [-muzzle[8], -muzzle[9], -muzzle[10]];
 
   // The ball starts just beyond the barrel mouth, as when it is loaded.
   const origin: Vec3 = [
-    muzzle[12],
+    muzzle[12] + direction[0] * PROJECTILE.radius,
     muzzle[13] + direction[1] * PROJECTILE.radius,
     muzzle[14] + direction[2] * PROJECTILE.radius,
   ];
 
   return {
     origin,
-    velocity: [0, direction[1] * speed, direction[2] * speed],
+    velocity: [direction[0] * speed, direction[1] * speed, direction[2] * speed],
     elapsed: 0,
   };
 }
