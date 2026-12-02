@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sudo Render · Fase 01</title>
+  </head>
+  <body>
+    <header>
+      <h1>Sudo Render · Fase 01</h1>
+      <span class="hint"
+        ><kbd>←</kbd> <kbd>→</kbd> Desplazamiento · <kbd>↑</kbd>
+        <kbd>↓</kbd> Elevación · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> Fuerza ·
+        <kbd>7</kbd> <kbd>8</kbd> <kbd>9</kbd> Dificultad ·
+        <kbd>Espacio</kbd> Disparar · <kbd>R</kbd> Reiniciar</span
+      >
+    </header>
+    <div class="game-status" aria-label="Estado de la partida">
+      <span>Aciertos: <strong id="hit-count">0/3</strong></span>
+      <span>Disparos: <strong id="shot-count">0</strong></span>
+      <span>Dificultad: <strong id="difficulty-name">Normal</strong></span>
+      <span id="game-message" role="status" aria-live="polite"></span>
+    </div>
+    <main>
+      <div id="stage"></div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
