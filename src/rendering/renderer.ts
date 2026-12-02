@@ -1,11 +1,19 @@
 import { mat3, mat4 } from "gl-matrix";
 import { CANVAS_HEIGHT, CANVAS_WIDTH, CLEAR_COLOR } from "../config/rendering";
-import { ATTRIB, createFixedFunction, LIGHTING } from "../vendor/ff/ff";
+import {
+  ATTRIB,
+  createFixedFunction,
+  LIGHTING,
+  TEXTURE_2D,
+  TEXTURE_UNIT,
+} from "../vendor/ff/ff";
 import {
   createBox,
   createCylinder,
   createPlane,
+  createQuad,
   createSphere,
+  VERTEX_SIZE,
   type MeshData,
 } from "./geometry";
 
@@ -21,9 +29,11 @@ function uploadMesh(gl: WebGL2RenderingContext, data: MeshData) {
   gl.bindBuffer(gl.ARRAY_BUFFER, vertices);
   gl.bufferData(gl.ARRAY_BUFFER, data.vertices, gl.STATIC_DRAW);
   gl.enableVertexAttribArray(ATTRIB.POSITION);
-  gl.vertexAttribPointer(ATTRIB.POSITION, 3, gl.FLOAT, false, 24, 0);
+  gl.vertexAttribPointer(ATTRIB.POSITION, 3, gl.FLOAT, false, VERTEX_SIZE, 0);
   gl.enableVertexAttribArray(ATTRIB.NORMAL);
-  gl.vertexAttribPointer(ATTRIB.NORMAL, 3, gl.FLOAT, false, 24, 12);
+  gl.vertexAttribPointer(ATTRIB.NORMAL, 3, gl.FLOAT, false, VERTEX_SIZE, 12);
+  gl.enableVertexAttribArray(ATTRIB.UV);
+  gl.vertexAttribPointer(ATTRIB.UV, 2, gl.FLOAT, false, VERTEX_SIZE, 24);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, data.indices, gl.STATIC_DRAW);
   gl.bindVertexArray(null);
@@ -65,14 +75,43 @@ export function createRenderer(canvas: HTMLCanvasElement) {
     box: uploadMesh(gl, createBox()),
     sphere: uploadMesh(gl, createSphere()),
     cylinder: uploadMesh(gl, createCylinder()),
+    quad: uploadMesh(gl, createQuad()),
   };
   const normal = mat3.create();
 
   return {
+    async loadTexture(url: string, filter: "linear" | "nearest" = "linear") {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const texture = gl.createTexture();
+      if (!texture) throw new Error("Unable to allocate texture.");
+      const sampling = filter === "nearest" ? gl.NEAREST : gl.LINEAR;
+      gl.activeTexture(gl.TEXTURE0 + TEXTURE_UNIT);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.texImage2D(
+        gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image,
+      );
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, sampling);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, sampling);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      return texture;
+    },
     render(objects: readonly SceneObject[]): void {
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.activeTexture(gl.TEXTURE0 + TEXTURE_UNIT);
       for (const object of objects) {
         const mesh = meshes[object.mesh];
+        if (object.texture) {
+          ff.enable(TEXTURE_2D);
+          gl.bindTexture(gl.TEXTURE_2D, object.texture);
+        } else {
+          ff.disable(TEXTURE_2D);
+        }
         ff.setModelMatrix(object.model);
         if (!mat3.normalFromMat4(normal, object.model))
           throw new Error("Invalid model transform.");

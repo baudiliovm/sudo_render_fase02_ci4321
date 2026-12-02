@@ -1,15 +1,23 @@
 export interface MeshData {
-  /** Interleaved position and normal: x, y, z, nx, ny, nz. */
+  /** Interleaved position, normal and texture coordinates. */
   vertices: Float32Array;
   indices: Uint16Array;
 }
 
+export const VERTEX_SIZE = 8 * Float32Array.BYTES_PER_ELEMENT;
+
 type Point = readonly [number, number, number];
+type UV = readonly [number, number];
+type QuadUVs = readonly [UV, UV, UV, UV];
+
+const QUAD_UVS: QuadUVs = [[0, 0], [1, 0], [1, 1], [0, 1]];
 
 class MeshBuilder {
   private vertices: number[] = [];
 
-  triangle(a: Point, b: Point, c: Point, outward: Point): void {
+  triangle(
+    a: Point, b: Point, c: Point, outward: Point, uvA: UV, uvB: UV, uvC: UV,
+  ): void {
     const u = b.map((value, i) => value - a[i]);
     const v = c.map((value, i) => value - a[i]);
     let normal = [
@@ -21,19 +29,24 @@ class MeshBuilder {
     if (length < 1e-10) return;
     if (normal.reduce((sum, value, i) => sum + value * outward[i], 0) < 0) {
       [b, c] = [c, b];
+      [uvB, uvC] = [uvC, uvB];
       normal = normal.map((value) => -value);
     }
     normal = normal.map((value) => value / length);
-    for (const point of [a, b, c]) this.vertices.push(...point, ...normal);
+    this.vertices.push(...a, ...normal, ...uvA);
+    this.vertices.push(...b, ...normal, ...uvB);
+    this.vertices.push(...c, ...normal, ...uvC);
   }
 
-  quad(a: Point, b: Point, c: Point, d: Point, outward: Point): void {
-    this.triangle(a, b, c, outward);
-    this.triangle(a, c, d, outward);
+  quad(
+    a: Point, b: Point, c: Point, d: Point, outward: Point, uv = QUAD_UVS,
+  ): void {
+    this.triangle(a, b, c, outward, uv[0], uv[1], uv[2]);
+    this.triangle(a, c, d, outward, uv[0], uv[2], uv[3]);
   }
 
   build(): MeshData {
-    const count = this.vertices.length / 6;
+    const count = this.vertices.length / 8;
     if (count > 65536)
       throw new RangeError("Mesh exceeds the Uint16 index range.");
     return {
@@ -41,6 +54,19 @@ class MeshBuilder {
       indices: Uint16Array.from({ length: count }, (_, i) => i),
     };
   }
+}
+
+/** Unit square on the XY plane, facing +Z. */
+export function createQuad(): MeshData {
+  const mesh = new MeshBuilder();
+  mesh.quad(
+    [-0.5, -0.5, 0],
+    [0.5, -0.5, 0],
+    [0.5, 0.5, 0],
+    [-0.5, 0.5, 0],
+    [0, 0, 1],
+  );
+  return mesh.build();
 }
 
 /** Unit square on the XZ plane, facing up. */
@@ -110,7 +136,12 @@ export function createSphere(slices = 20, stacks = 12): MeshData {
         c = point(j + 1, i + 1),
         d = point(j + 1, i);
       const outward = point(j + 0.5, i + 0.5);
-      mesh.quad(a, b, c, d, outward);
+      mesh.quad(a, b, c, d, outward, [
+        [i / slices, j / stacks],
+        [(i + 1) / slices, j / stacks],
+        [(i + 1) / slices, (j + 1) / stacks],
+        [i / slices, (j + 1) / stacks],
+      ]);
     }
   }
   return mesh.build();
@@ -120,6 +151,7 @@ export function createSphere(slices = 20, stacks = 12): MeshData {
 export function createCylinder(segments = 20): MeshData {
   checkSegments(segments, 3, 128);
   const mesh = new MeshBuilder();
+  const capUV = ([x, y]: Point): UV => [(x + 1) / 2, (y + 1) / 2];
   for (let i = 0; i < segments; i++) {
     const a = (2 * Math.PI * i) / segments,
       b = (2 * Math.PI * (i + 1)) / segments;
@@ -127,9 +159,14 @@ export function createCylinder(segments = 20): MeshData {
       q: Point = [Math.cos(b), Math.sin(b), 0];
     const r: Point = [q[0], q[1], -1],
       s: Point = [p[0], p[1], -1];
-    mesh.quad(p, q, r, s, [Math.cos((a + b) / 2), Math.sin((a + b) / 2), 0]);
-    mesh.triangle([0, 0, 0], p, q, [0, 0, 1]);
-    mesh.triangle([0, 0, -1], r, s, [0, 0, -1]);
+    mesh.quad(p, q, r, s, [Math.cos((a + b) / 2), Math.sin((a + b) / 2), 0], [
+      [i / segments, 1],
+      [(i + 1) / segments, 1],
+      [(i + 1) / segments, 0],
+      [i / segments, 0],
+    ]);
+    mesh.triangle([0, 0, 0], p, q, [0, 0, 1], [0.5, 0.5], capUV(p), capUV(q));
+    mesh.triangle([0, 0, -1], r, s, [0, 0, -1], [0.5, 0.5], capUV(r), capUV(s));
   }
   return mesh.build();
 }
