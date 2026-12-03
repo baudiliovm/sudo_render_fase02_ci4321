@@ -59,7 +59,7 @@ function createParkedTankObjects(
         1,
         pose.colorIndex,
         metal,
-        { showPowerBars: false },
+        { showPowerBars: false, faction: pose.x < 0 ? "void" : "magitek" },
       ),
     );
   }

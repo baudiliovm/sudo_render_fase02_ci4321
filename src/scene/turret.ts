@@ -19,6 +19,7 @@ export function getTankTransforms(pose: TankPose) {
 
 interface TankVisualOptions {
   showPowerBars?: boolean;
+  faction?: "void" | "magitek";
 }
 
 export function createTank(
@@ -30,7 +31,13 @@ export function createTank(
 ): SceneObject[] {
   const { body, turret, barrel } = getTankTransforms(pose);
   const objects: SceneObject[] = [];
-  const paint = TANK_COLORS[colorIndex % TANK_COLORS.length];
+  const faction = options.faction;
+  const alternate = colorIndex % 2 !== 0;
+  const paint: Color = faction === "void"
+    ? (alternate ? [0.22, 0.08, 0.14] : [0.10, 0.12, 0.16])
+    : faction === "magitek"
+      ? (alternate ? [0.52, 0.36, 0.17] : [0.72, 0.56, 0.24])
+      : TANK_COLORS[colorIndex % TANK_COLORS.length];
   const showPowerBars = options.showPowerBars ?? true;
   const part = (
     mesh: MeshName,
@@ -40,8 +47,10 @@ export function createTank(
     color: Color,
     unlit = false,
     texture?: WebGLTexture,
+    roll = 0,
   ) => {
     const model = mat4.translate(mat4.create(), parent, position);
+    if (roll !== 0) mat4.rotateZ(model, model, roll);
     mat4.scale(model, model, scale);
     objects.push({ mesh, model, color, unlit, texture });
   };
@@ -56,7 +65,31 @@ export function createTank(
   part("box", body, [0, 1.25, 0], [2.8, 0.14, 2.6], paint, false, metal);
 
   part("box", turret, [0, -0.12, 0.16], [1.7, 0.45, 1.57], paint, false, metal);
-  part("sphere", turret, [0, 0, 0], [0.72, 0.57, 0.72], paint, false, metal);
+  if (faction === "void") {
+    const ivory: Color = [0.95, 0.93, 0.86];
+    const dark: Color = [0.025, 0.025, 0.04];
+    const crimson: Color = [0.75, 0.07, 0.15];
+    // Mask and horns are deliberately inside the existing turret collider.
+    // The center of the face is left free for the functional gun.
+    part("sphere", turret, [0, -0.025, -0.06], [0.68, 0.38, 0.66], ivory);
+    for (const side of [-1, 1]) {
+      part("sphere", turret, [side * 0.45, 0.32, -0.22], [0.13, 0.23, 0.14], ivory, false, undefined, -side * 0.18);
+      part("sphere", turret, [side * 0.29, 0.045, -0.62], [0.13, 0.15, 0.09], dark);
+      part("box", body, [side * 1.12, 1.03, -0.88], [0.37, 0.34, 0.65], crimson, false, metal);
+    }
+  } else if (faction === "magitek") {
+    const bronze: Color = [0.49, 0.32, 0.14];
+    const gold: Color = [0.95, 0.77, 0.32];
+    const crystal: Color = [0.24, 0.88, 0.98];
+    part("box", turret, [0, 0.06, 0], [1.46, 0.68, 1.34], bronze, false, metal);
+    part("box", turret, [0, 0.43, 0.12], [1.12, 0.20, 1.07], gold, false, metal);
+    for (const side of [-1, 1]) {
+      part("box", turret, [side * 0.42, 0.06, -0.68], [0.23, 0.23, 0.10], crystal, true, undefined, Math.PI / 4);
+      part("box", body, [side * 1.12, 1.03, -0.88], [0.37, 0.34, 0.65], gold, false, metal);
+    }
+  } else {
+    part("sphere", turret, [0, 0, 0], [0.72, 0.57, 0.72], paint, false, metal);
+  }
   part("cylinder", barrel, [0, 0, -0.25], [0.18, 0.18, 2.2], paint, false, metal);
   part("cylinder", barrel, [0, 0, -0.3], [0.26, 0.26, 0.55], COLORS.base);
   part("cylinder", barrel, [0, 0, -2.25], [0.24, 0.24, 0.2], COLORS.turret);

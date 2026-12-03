@@ -438,3 +438,35 @@ for (const difficulty of ["normal", "hard", "extreme"]) {
   }
 }
 console.log("OK: both commanders and standards fit their reserved sites in 300 layouts.");
+
+// Both skins stay inside the existing solid volumes and use the same muzzle.
+const { createTank, getTankTransforms } = require("../src/scene/turret.ts");
+const skinsLayout = generateBattlefield("normal", 1001);
+const skinBounds = getSolidBounds(skinsLayout);
+for (let index=0;index<skinsLayout.parkedTanks.length;index++) {
+  const pose = {...skinsLayout.parkedTanks[index],y:0};
+  const faction = pose.x<0 ? "void" : "magitek";
+  const parts = createTank(pose,1,pose.colorIndex,dummyTexture,{showPowerBars:false,faction});
+  const original = createTank(pose,1,pose.colorIndex,dummyTexture,{showPowerBars:false});
+  assert.ok(parts.length>original.length);
+  assert.ok(parts.length<=original.length+6);
+  assert.notDeepEqual(parts,original);
+  const muzzle = getTankTransforms(pose).muzzle;
+  assert.deepEqual(parts.filter(o=>o.mesh==="cylinder").map(o=>o.model),original.filter(o=>o.mesh==="cylinder").map(o=>o.model));
+  assert.ok(muzzle[12]*Math.sign(pose.x)<Math.abs(pose.x));
+  const bounds=skinBounds.slice(skinsLayout.obstacles.length+3*index,skinsLayout.obstacles.length+3*index+3);
+  // Only the modified visual pieces must fit the existing body or turret box;
+  // the unchanged gun uses its pre-existing conservative collider.
+  for(const part of parts.filter(o=>o.mesh!=="cylinder")) {
+    const {vertices}=commanderMeshes[part.mesh];
+    const m=part.model;
+    for(let i=0;i<vertices.length;i+=8) {
+      const point=[0,1,2].map(a=>m[a]*vertices[i]+m[4+a]*vertices[i+1]+m[8+a]*vertices[i+2]+m[12+a]);
+      assert.ok(bounds.some(b=>point.every((v,a)=>v>=b.min[a]-1e-5&&v<=b.max[a]+1e-5)),"Faction mesh outside solid volumes");
+    }
+  }
+}
+const neutralPose=createGameState();
+assert.deepEqual(createTank(neutralPose,1,0,dummyTexture),createTank(neutralPose,1,0,dummyTexture,{showPowerBars:true}));
+assert.notDeepEqual(createTank(neutralPose,1,0,dummyTexture),createTank(neutralPose,1,1,dummyTexture));
+console.log("OK: faction skins preserve collider bounds, cannon transforms and player color selection.");

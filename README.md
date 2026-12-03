@@ -85,3 +85,5 @@ Los niveles superiores seleccionan obstáculos mediante un conjunto de candidato
 ## SHAW vs. KWEH
 
 Un homenaje no oficial a Hollow Knight y Final Fantasy: dos facciones se enfrentan al fondo del campo de tiro. Hornet comanda la izquierda y Chocobo la derecha, identificados por estandartes con una máscara y un cristal geométricos. El jugador es un participante neutral que debe acertar a los tres blancos. Ambos comandantes son decorativos, se construyen con primitivas propias y tienen espacios reservados en la generación procedural; no se incorporan imágenes ni modelos de los videojuegos.
+
+Los tres tanques de la izquierda llevan armadura oscura, detalles carmesí y máscaras de marfil inspiradas en Hollow Knight. Los tres de la derecha llevan blindaje bronce/dorado y cristales celestes inspirados en Magitek de Final Fantasy. Son variantes visuales de la misma jerarquía chasis–torreta–cañón: conservan los colisionadores, las posiciones y los disparos ambientales. Las matrices de sus piezas se preparan una sola vez por escenario. El tanque del jugador conserva su apariencia y el selector de color `V`.
