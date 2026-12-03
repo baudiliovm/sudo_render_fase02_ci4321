@@ -13,19 +13,15 @@ export const TURRET = {
 export function getTankTransforms(pose: TankPose) {
   const body = mat4.fromTranslation(mat4.create(), [pose.x, pose.y, pose.z]);
   mat4.rotateY(body, body, pose.bodyYaw);
-  const turret = mat4.translate(mat4.create(), body, [
-    0,
-    TURRET.pivotHeight,
-    0,
-  ]);
+  const turret = mat4.translate(mat4.create(), body, [0, TURRET.pivotHeight, 0]);
   mat4.rotateY(turret, turret, pose.turretYaw);
   const barrel = mat4.rotateX(mat4.create(), turret, (pose.elevation * Math.PI) / 180);
-  const muzzle = mat4.translate(mat4.create(), barrel, [
-    0,
-    0,
-    -TURRET.barrelLength,
-  ]);
+  const muzzle = mat4.translate(mat4.create(), barrel, [0, 0, -TURRET.barrelLength]);
   return { body, turret, barrel, muzzle };
+}
+
+interface TankVisualOptions {
+  showPowerBars?: boolean;
 }
 
 export function createTank(
@@ -33,10 +29,12 @@ export function createTank(
   powerLevel: PowerLevel,
   colorIndex: number,
   metal: WebGLTexture,
+  options: TankVisualOptions = {},
 ): SceneObject[] {
   const { body, turret, barrel } = getTankTransforms(pose);
   const objects: SceneObject[] = [];
   const paint = TANK_COLORS[colorIndex % TANK_COLORS.length];
+  const showPowerBars = options.showPowerBars ?? true;
   const part = (
     mesh: MeshName,
     parent: ReadonlyMat4,
@@ -68,15 +66,17 @@ export function createTank(
   part("cylinder", barrel, [0, 0, -2.45], [0.165, 0.165, 0.002], COLORS.muzzle);
 
   part("box", body, [0, 0.74, 1.25], [1.65, 0.86, 0.04], COLORS.base);
-  for (let i = 0; i < 3; i++) {
-    part(
-      "box",
-      body,
-      [0, 0.47 + i * 0.27, 1.29],
-      [1.3, 0.14, 0.035],
-      i < powerLevel ? COLORS.powerOn : COLORS.powerOff,
-      true,
-    );
+  if (showPowerBars) {
+    for (let i = 0; i < 3; i++) {
+      part(
+        "box",
+        body,
+        [0, 0.47 + i * 0.27, 1.29],
+        [1.3, 0.14, 0.035],
+        i < powerLevel ? COLORS.powerOn : COLORS.powerOff,
+        true,
+      );
+    }
   }
   return objects;
 }
