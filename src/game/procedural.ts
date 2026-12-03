@@ -1,4 +1,4 @@
-import { GROUND, TARGET_BASES } from "../config/scene";
+import { COMMANDERS, GROUND, TARGET_BASES } from "../config/scene";
 import { DRONE_MIN_BASE, DRONE_SWAY } from "./drone-motion";
 import { targetMotionEnvelope } from "./targets";
 import type {
@@ -131,7 +131,7 @@ function generateObstacles(
     if (distance2(x, z, 0, 0) < 10.5 ** 2) continue;
     // Keep the original launch positions and the moving target corridor clear.
     if (Math.abs(x) < 12 + obstacle.width / 2 && z > -46 - obstacle.depth / 2 && z < 5 + obstacle.depth / 2) continue;
-    if (inFactionLane(obstacle) || nearHomage(x, z, obstacle.width, obstacle.depth)) continue;
+    if (inFactionLane(obstacle) || nearCommander(x, z, obstacle.width, obstacle.depth)) continue;
     if (targets.some((target) => distance2(x, z, target.position[0], target.position[2]) < 5.4 ** 2)) continue;
     if (
       obstacles.some((other) =>
@@ -151,11 +151,12 @@ function generateChallengingObstacles(
   difficulty: "hard" | "extreme", seed: number, targets: readonly TargetPlacement[],
 ): BattlefieldObstacle[] {
   const rng = mulberry32(seed ^ 0x73e2a551);
-  const count = difficulty === "hard" ? 8 : 12;
+  const droneCount = difficulty === "hard" ? 2 : 4;
+  const count = 8 + droneCount;
   const [motionX, motionZ] = targetMotionEnvelope(difficulty);
   const obstacles: BattlefieldObstacle[] = [];
   for (let slot = 0; slot < count; slot++) {
-    const air = difficulty === "extreme" && slot < 4;
+    const air = slot < droneCount;
     let best: BattlefieldObstacle | undefined;
     let bestScore = -Infinity;
     // Once a valid candidate exists, finish its pool of 64 to find a good score.
@@ -181,7 +182,7 @@ function generateChallengingObstacles(
       if (Math.abs(x)+width/2>36 || z-depth/2 < -91 || z+depth/2>21) continue;
       // Protect the entire spawn, formation lanes and the hidden statue.
       if (Math.abs(x)<8+width/2 && Math.abs(z)<8+depth/2) continue;
-      if (inFactionLane({...obstacle,width,depth}) || nearHomage(x,z,width,depth)) continue;
+      if (inFactionLane({...obstacle,width,depth}) || nearCommander(x,z,width,depth)) continue;
       // Reserve each target's entire possible XZ sweep, including its radius.
       if (targets.some(t => Math.abs(x-t.position[0]) < motionX+t.radius+width/2+0.6 &&
         Math.abs(z-t.position[2]) < motionZ+t.radius+depth/2+0.6)) continue;
@@ -228,7 +229,7 @@ function generateBushes(
     if (distance2(x, z, 0, 0) < 7.5 ** 2) continue;
     if (targets.some((target) => distance2(x, z, target.position[0], target.position[2]) < 3.7 ** 2)) continue;
     const width = randomIn(rng, 2.4, 4.6);
-    if (nearHomage(x, z, width, width)) continue;
+    if (nearCommander(x, z, width, width)) continue;
     if (parkedTanks.some(tank => distance2(x, z, tank.x, tank.z) < (3.3 + width / 2) ** 2)) continue;
     if (obstacles.some((obstacle) => insideRect(x, z, width, width * 0.8, obstacle, 1.2))) continue;
     if (bushes.some((other) => distance2(x, z, other.x, other.z) < ((width + other.width) * 0.55) ** 2)) continue;
@@ -260,9 +261,9 @@ function inFactionLane(o: BattlefieldObstacle): boolean {
     FACTION_ROWS.some(z => Math.abs(o.z - z) < 3.8 + o.depth / 2);
 }
 
-function nearHomage(x: number, z: number, width: number, depth: number): boolean {
-  return Math.abs(x + 29.5) < 3.4 + width / 2 &&
-    Math.abs(z + 82) < 3.4 + depth / 2;
+function nearCommander(x: number, z: number, width: number, depth: number): boolean {
+  return Math.abs(Math.abs(x) - COMMANDERS.x) < COMMANDERS.clearance + width / 2 &&
+    Math.abs(z - COMMANDERS.z) < COMMANDERS.clearance + depth / 2;
 }
 
 export function nextBattlefieldSeed(previousSeed: number, difficulty: Difficulty): number {

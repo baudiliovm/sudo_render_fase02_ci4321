@@ -36,3 +36,6 @@ export const TARGET_BASES = [
   { position: [0, 6.595, -22.895], radius: 1.3 },
   { position: [5, 8.623, -38.05], radius: 1.3 },
 ] as const;
+
+// Mirrored commander displays, outside the formation and shooting lanes.
+export const COMMANDERS = { x: 29.5, z: -82, clearance: 3.4 } as const;

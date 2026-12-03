@@ -195,7 +195,7 @@ for (const difficulty of ["normal", "hard", "extreme"]) {
   for (let seed = 1; seed <= 100; seed++) {
     const layout = generateBattlefield(difficulty, seed);
     assert.equal(layout.parkedTanks.length, 6);
-    assert.equal(layout.obstacles.length, { normal: 6, hard: 8, extreme: 12 }[difficulty]);
+    assert.equal(layout.obstacles.length, { normal: 6, hard: 10, extreme: 12 }[difficulty]);
     assert.deepEqual(layout, generateBattlefield(difficulty, seed));
     for (let i = 0; i < 3; i++) {
       const left = layout.parkedTanks[i], right = layout.parkedTanks[i + 3];
@@ -321,7 +321,7 @@ for (const difficulty of ["hard","extreme"]) {
     const layout=generateBattlefield(difficulty,seed);
     const [mx,mz]=targetMotionEnvelope(difficulty);
     const air=layout.obstacles.filter(o=>o.kind==="air");
-    assert.equal(air.length,difficulty==="extreme"?4:0);
+    assert.equal(air.length,difficulty==="extreme"?4:2);
     const bounds=getObstacleBounds(layout.obstacles);
     for (let i=0;i<layout.obstacles.length;i++) {
       const o=layout.obstacles[i];
@@ -345,9 +345,10 @@ const { createObstacles } = require("../src/scene/obstacles.ts");
 const { createBox, createCylinder } = require("../src/rendering/geometry.ts");
 const droneMeshes = { box: createBox(), cylinder: createCylinder() };
 const dummyTexture = {};
+for (const difficulty of ["hard", "extreme"])
 for (let seed = 1; seed <= 100; seed++) {
-  const drones = generateBattlefield("extreme", seed).obstacles.filter(o => o.kind === "air");
-  assert.equal(drones.length, 4);
+  const drones = generateBattlefield(difficulty, seed).obstacles.filter(o => o.kind === "air");
+  assert.equal(drones.length, difficulty === "hard" ? 2 : 4);
   for (const drone of drones) {
     const bounds = getObstacleBounds([drone])[0];
     const parts = createObstacles(dummyTexture, dummyTexture, [drone], dummyTexture);
@@ -367,14 +368,15 @@ for (let seed = 1; seed <= 100; seed++) {
     }
   }
 }
-console.log("OK: 400 drones have four rotors and every mesh vertex fits the elevated AABB.");
+console.log("OK: 600 drones have four rotors and every mesh vertex fits the elevated AABB.");
 
 // Hover is shared by render and physics; swept footprints are reserved.
 const { droneOffset, DRONE_SWAY, DRONE_MIN_BASE } = require("../src/game/drone-motion.ts");
 const { movingBoxContact } = require("../src/game/physics.ts");
+for (const difficulty of ["hard", "extreme"])
 for(let seed=1;seed<=100;seed++) {
-  const layout=generateBattlefield("extreme",seed);
-  const [mx,mz]=targetMotionEnvelope("extreme");
+  const layout=generateBattlefield(difficulty,seed);
+  const [mx,mz]=targetMotionEnvelope(difficulty);
   for(let index=0;index<layout.obstacles.length;index++) {
     const o=layout.obstacles[index];
     if(o.kind!=="air") continue;
@@ -399,4 +401,40 @@ for(const fps of [30,144]) {
   for(let t=0;t<0.5 && contact===null;t+=1/fps) contact=movingBoxContact(movingShot,movingBox,t,Math.min(0.5,t+1/fps),shift);
   assert.ok(contact!==null && Math.abs(contact-referenceContact)<0.0001);
 }
-console.log("OK: four hovering drones reserve their swept footprints and synchronize moving impacts at 30/144 FPS.");
+console.log("OK: two/four hovering drones reserve their swept footprints and synchronize moving impacts at 30/144 FPS.");
+
+// Both commanders and their standards have reserved sites in every layout.
+const { COMMANDERS } = require("../src/config/scene.ts");
+const { createCommanders } = require("../src/scene/commanders.ts");
+const { createSphere } = require("../src/rendering/geometry.ts");
+const commanderMeshes = { ...droneMeshes, sphere: createSphere() };
+const commanders = createCommanders();
+for (const side of [-1, 1]) {
+  const parts = commanders.filter(p => side * p.model[12] > 0);
+  assert.ok(parts.length > 15);
+  for (const part of parts) {
+    const { vertices } = commanderMeshes[part.mesh];
+    const m = part.model;
+    for (let i = 0; i < vertices.length; i += 8) {
+      const x = m[0]*vertices[i]+m[4]*vertices[i+1]+m[8]*vertices[i+2]+m[12];
+      const y = m[1]*vertices[i]+m[5]*vertices[i+1]+m[9]*vertices[i+2]+m[13];
+      const z = m[2]*vertices[i]+m[6]*vertices[i+1]+m[10]*vertices[i+2]+m[14];
+      assert.ok(Math.abs(x-side*COMMANDERS.x)<COMMANDERS.clearance && Math.abs(z-COMMANDERS.z)<COMMANDERS.clearance && y>=-1e-5);
+    }
+  }
+}
+for (const difficulty of ["normal", "hard", "extreme"]) {
+  for (let seed=1;seed<=100;seed++) {
+    const layout=generateBattlefield(difficulty,seed);
+    for (const o of layout.obstacles) {
+      const sx=o.kind==="air"?DRONE_SWAY.x:0, sz=o.kind==="air"?DRONE_SWAY.z:0;
+      assert.ok(Math.abs(Math.abs(o.x)-COMMANDERS.x)>=COMMANDERS.clearance+o.width/2+sx ||
+        Math.abs(o.z-COMMANDERS.z)>=COMMANDERS.clearance+o.depth/2+sz);
+    }
+    for (const b of layout.bushes) {
+      assert.ok(Math.abs(Math.abs(b.x)-COMMANDERS.x)>=COMMANDERS.clearance+b.width/2 ||
+        Math.abs(b.z-COMMANDERS.z)>=COMMANDERS.clearance+b.width/2);
+    }
+  }
+}
+console.log("OK: both commanders and standards fit their reserved sites in 300 layouts.");

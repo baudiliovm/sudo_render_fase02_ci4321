@@ -5,6 +5,7 @@ import { getTargetPosition } from "../game/targets";
 import type { BattlefieldLayout, GameState, PropTankPlacement, TargetPlacement, Vec3 } from "../game/types";
 import type { SceneObject } from "../rendering/types";
 import { createAmbientShots } from "./ambient";
+import { createCommanders } from "./commanders";
 import { createBillboards } from "./billboards";
 import { createObstacles } from "./obstacles";
 import { createProjectile } from "./projectile";
@@ -65,40 +66,6 @@ function createParkedTankObjects(
   return objects;
 }
 
-function createHornetHomage(): SceneObject[] {
-  const objects: SceneObject[] = [];
-  const x = -29.5, z = -82;
-  const white = [0.97, 0.96, 0.92] as const;
-  const black = [0.035, 0.026, 0.04] as const;
-  const red = [0.78, 0.085, 0.14] as const;
-  const ball = (position: Vec3, scale: Vec3, color: SceneObject["color"], tilt = 0) => {
-    const model = mat4.fromTranslation(mat4.create(), position);
-    mat4.rotateZ(model, model, tilt);
-    mat4.scale(model, model, scale);
-    objects.push({ mesh: "sphere", model, color });
-  };
-  objects.push({ mesh: "box", model: transform([x, 0.12, z], [2.2, 0.24, 2.2]), color: [0.26, 0.19, 0.15] });
-  // Dark legs and flared red cloak, with a white mask facing +Z (toward spawn).
-  for (const side of [-1, 1]) ball([x + side * 0.16, 0.36, z], [0.10, 0.19, 0.12], black);
-  ball([x, 0.72, z], [0.51, 0.49, 0.37], red);
-  ball([x, 0.99, z], [0.32, 0.24, 0.30], red);
-  ball([x, 1.39, z], [0.50, 0.46, 0.43], white);
-  for (const side of [-1, 1]) {
-    // Tall, outward-curving horns: two overlapping tapered ellipsoids each.
-    ball([x + side * 0.31, 1.91, z - 0.035], [0.155, 0.50, 0.16], white, -side * 0.29);
-    ball([x + side * 0.44, 2.24, z - 0.035], [0.095, 0.28, 0.105], white, -side * 0.40);
-    // Eyes project beyond the front of the ellipsoid, unlike the old buried cubes.
-    ball([x + side * 0.18, 1.39, z + 0.40], [0.115, 0.18, 0.063], black, side * 0.10);
-  }
-  // A thin silver needle next to the cloak completes the silhouette.
-  const needle = mat4.fromTranslation(mat4.create(), [x + 0.65, 0.36, z + 0.12]);
-  mat4.rotateZ(needle, needle, -0.20);
-  mat4.rotateX(needle, needle, Math.PI / 2);
-  mat4.scale(needle, needle, [0.035, 0.035, 1.62]);
-  objects.push({ mesh: "cylinder", model: needle, color: [0.72, 0.75, 0.80] });
-  return objects;
-}
-
 // Static objects are rebuilt only when the generated layout or textures change.
 let cachedLayout: BattlefieldLayout | undefined;
 let cachedTextures: SceneTextures | undefined;
@@ -110,7 +77,7 @@ function staticObjects(layout: BattlefieldLayout, textures: SceneTextures): read
     cachedTextures = textures;
     cachedObjects = [
       ...createParkedTankObjects(layout.parkedTanks, textures.metal),
-      ...createHornetHomage(),
+      ...createCommanders(),
       ...createObstacles(textures.wood, textures.stone, layout.obstacles.filter(o=>o.kind !== "air"), textures.metal),
     ];
     cachedDrones = [];
