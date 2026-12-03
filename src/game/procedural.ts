@@ -1,4 +1,5 @@
 import { GROUND, TARGET_BASES } from "../config/scene";
+import { targetMotionEnvelope } from "./targets";
 import type {
   BattlefieldLayout,
   BattlefieldObstacle,
@@ -92,8 +93,9 @@ function generateObstacles(
   seed: number,
   targets: readonly TargetPlacement[],
 ): BattlefieldObstacle[] {
+  if (difficulty !== "normal") return generateChallengingObstacles(difficulty, seed, targets);
   const rng = mulberry32(seed ^ 0x73e2a551);
-  const count = difficulty === "normal" ? 6 : difficulty === "hard" ? 8 : 10;
+  const count = 6;
   const halfWidth = GROUND.size[0] / 2 - 6;
   const halfDepth = GROUND.size[2] / 2 - 8;
   const obstacles: BattlefieldObstacle[] = [];
@@ -138,6 +140,65 @@ function generateObstacles(
       continue;
 
     obstacles.push(obstacle);
+  }
+  return obstacles;
+}
+
+/** Select each solid from a bounded candidate pool. Higher scores favor the
+ * shooting area and especially the approach side of each target. */
+function generateChallengingObstacles(
+  difficulty: "hard" | "extreme", seed: number, targets: readonly TargetPlacement[],
+): BattlefieldObstacle[] {
+  const rng = mulberry32(seed ^ 0x73e2a551);
+  const count = difficulty === "hard" ? 8 : 10;
+  const [motionX, motionZ] = targetMotionEnvelope(difficulty);
+  const obstacles: BattlefieldObstacle[] = [];
+  for (let slot = 0; slot < count; slot++) {
+    const air = difficulty === "extreme" && slot < 2;
+    let best: BattlefieldObstacle | undefined;
+    let bestScore = -Infinity;
+    // Once a valid candidate exists, finish its pool of 64 to find a good score.
+    // More pools are a bounded fallback for crowded arrangements.
+    for (let attempt = 0; attempt < 1024; attempt++) {
+      if (attempt >= 64 && attempt % 64 === 0 && best) break;
+      const target = targets[(slot + attempt % targets.length) % targets.length];
+      const [tx, , tz] = target.position;
+      const near = air || rng() < 0.78;
+      const x = near ? tx + randomIn(rng, -13, 13) : randomIn(rng, -33, 33);
+      const z = near ? tz + randomIn(rng, -8, 16) : randomIn(rng, -87, 17);
+      const density = valueNoise((x+100)*0.12,(z+100)*0.12,seed ^ 0x19a4);
+      const wall = rng() < 0.60;
+      const horizontal = rng() < 0.72;
+      const obstacle: BattlefieldObstacle = air
+        ? { x,z,width:randomIn(rng,3.0,5.0),depth:randomIn(rng,1.0,1.5),height:randomIn(rng,0.9,1.3),baseY:randomIn(rng,3.25,5.7),kind:"air" }
+        : wall
+          ? { x,z,width:horizontal ? randomIn(rng,5.0,7.0) : 1.5,depth:horizontal ? 1.5 : randomIn(rng,5.0,7.0),height:randomIn(rng,2.3,3.1),kind:"wall" }
+          : { x,z,width:randomIn(rng,2.7,3.4),depth:randomIn(rng,2.7,3.4),height:randomIn(rng,2.7,3.5),kind:"crate" };
+      const {width,depth} = obstacle;
+      if (Math.abs(x)+width/2>36 || z-depth/2 < -91 || z+depth/2>21) continue;
+      // Protect the entire spawn, formation lanes and the hidden statue.
+      if (Math.abs(x)<8+width/2 && Math.abs(z)<8+depth/2) continue;
+      if (inFactionLane(obstacle) || nearHomage(x,z,width,depth)) continue;
+      // Reserve each target's entire possible XZ sweep, including its radius.
+      if (targets.some(t => Math.abs(x-t.position[0]) < motionX+t.radius+width/2+0.6 &&
+        Math.abs(z-t.position[2]) < motionZ+t.radius+depth/2+0.6)) continue;
+      // A generous gap between footprints lets the player choose a different path.
+      if (obstacles.some(other=>insideRect(x,z,width,depth,other,4.5))) continue;
+      let score = -Infinity;
+      for (const t of targets) {
+        const dx = x-t.position[0], dz = z-t.position[2];
+        const distance = Math.hypot(dx,dz);
+        // Prefer an obstacle at a moderate distance, especially in front of
+        // the target (toward the player's initial position). Noise adds variety.
+        const proximity = Math.max(0,1-Math.abs(distance-9)/16);
+        const front = dz>0 ? 1 : 0;
+        const alignment = Math.max(0,1-Math.abs(dx)/12);
+        score = Math.max(score, 3*proximity + 1.1*front + 0.75*alignment);
+      }
+      score += density*0.55 + rng()*0.35;
+      if (score > bestScore) { best=obstacle; bestScore=score; }
+    }
+    if (best) obstacles.push(best);
   }
   return obstacles;
 }

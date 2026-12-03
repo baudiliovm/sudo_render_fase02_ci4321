@@ -109,7 +109,7 @@ function staticObjects(layout: BattlefieldLayout, textures: SceneTextures): read
     cachedObjects = [
       ...createParkedTankObjects(layout.parkedTanks, textures.metal),
       ...createHornetHomage(),
-      ...createObstacles(textures.wood, textures.stone, layout.obstacles),
+      ...createObstacles(textures.wood, textures.stone, layout.obstacles, textures.metal),
     ];
   }
   return cachedObjects;

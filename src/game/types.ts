@@ -15,7 +15,7 @@ export type CameraMode = "chase" | "top" | "barrel";
 
 export type PowerLevel = 1 | 2 | 3;
 export type Difficulty = "normal" | "hard" | "extreme";
-export type ObstacleKind = "crate" | "wall";
+export type ObstacleKind = "crate" | "wall" | "air";
 
 export interface AimingInput {
   drive: number;
@@ -45,6 +45,8 @@ export interface BattlefieldObstacle {
   depth: number;
   height: number;
   kind: ObstacleKind;
+  /** Height of the bottom face, zero for ground obstacles. */
+  baseY?: number;
 }
 
 export interface BushPlacement {

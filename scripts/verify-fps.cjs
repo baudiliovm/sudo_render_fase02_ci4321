@@ -314,3 +314,28 @@ for (let seed=1; seed<=100; seed++) {
 assert.ok(extremeDistance>1.35*hardDistance,"extreme is substantially faster than hard on average");
 assert.ok(totalStationary>0 && totalStationary<9000,"rare brief pauses across seeded layouts");
 console.log("OK: hard retains lateral motion; extreme uses continuous seeded XZ waypoints and pauses.");
+
+// The aerial barriers are real elevated AABBs, not ground-height colliders.
+for (const difficulty of ["hard","extreme"]) {
+  for (let seed=1;seed<=100;seed++) {
+    const layout=generateBattlefield(difficulty,seed);
+    const [mx,mz]=targetMotionEnvelope(difficulty);
+    const air=layout.obstacles.filter(o=>o.kind==="air");
+    assert.equal(air.length,difficulty==="extreme"?2:0);
+    const bounds=getObstacleBounds(layout.obstacles);
+    for (let i=0;i<layout.obstacles.length;i++) {
+      const o=layout.obstacles[i];
+      assert.equal(bounds[i].min[1],o.baseY??0);
+      assert.equal(bounds[i].max[1],(o.baseY??0)+o.height);
+      assert.ok(layout.targets.every(t=>Math.abs(o.x-t.position[0])>=mx+t.radius+o.width/2+0.6 || Math.abs(o.z-t.position[2])>=mz+t.radius+o.depth/2+0.6));
+      if(o.kind==="air") assert.ok(o.baseY>3);
+    }
+  }
+}
+const airborne = { x:0,z:-5.5,width:4,depth:1,height:1,baseY:4,kind:"air" };
+const elevated = getObstacleBounds([airborne])[0];
+assert.equal(projectileBoxContact({origin:[0,4.5,0],velocity:[0,0,-22],elapsed:0},elevated,0,0.5)!==null,true);
+assert.equal(projectileBoxContact({origin:[0,2,0],velocity:[0,0,-22],elapsed:0},elevated,0,0.5),null);
+const under = {...createGameState(), x:0,z:-5.5,elevation:5};
+assert.equal(blockedAgainst(under,[elevated]),false);
+console.log("OK: weighted layouts preserve swept target clearance; elevated solids stop shots but allow passage below.");

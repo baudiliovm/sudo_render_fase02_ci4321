@@ -22,8 +22,8 @@ export function getObstacleBounds(
   obstacles: readonly BattlefieldObstacle[],
 ): readonly Aabb[] {
   return obstacles.map((o) => ({
-    min: [o.x - o.width / 2, 0, o.z - o.depth / 2],
-    max: [o.x + o.width / 2, o.height, o.z + o.depth / 2],
+    min: [o.x - o.width / 2, o.baseY ?? 0, o.z - o.depth / 2],
+    max: [o.x + o.width / 2, (o.baseY ?? 0) + o.height, o.z + o.depth / 2],
   }));
 }
 

@@ -7,6 +7,7 @@ export function createObstacles(
   wood: WebGLTexture,
   stone: WebGLTexture,
   obstacles: readonly BattlefieldObstacle[],
+  metal: WebGLTexture = stone,
 ): SceneObject[] {
   const objects: SceneObject[] = [];
   function box(
@@ -20,7 +21,15 @@ export function createObstacles(
     objects.push({ mesh: "box", model, color, texture });
   }
   for (const o of obstacles) {
-    if (o.kind === "crate") {
+    if (o.kind === "air") {
+      // An intentionally suspended, steel-colored barrier with yellow edge bands.
+      // Every visible part stays within the same elevated collision box.
+      const y = o.baseY ?? 0;
+      box([o.x,y+o.height/2,o.z], [o.width,o.height-0.22,o.depth], [0.42,0.56,0.66], metal);
+      for (const offset of [0.055,o.height-0.055]) {
+        box([o.x,y+offset,o.z], [o.width,0.11,o.depth], [0.94,0.70,0.25], metal);
+      }
+    } else if (o.kind === "crate") {
       // Recessed core and timber bands: the outer dimensions match the collider.
       box(
         [o.x, o.height / 2, o.z],
