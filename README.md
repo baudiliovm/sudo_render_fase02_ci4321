@@ -40,10 +40,18 @@ El objetivo es acertar a los tres blancos. La cámara inicial sigue al tanque y 
 ## Verificación
 
 ```bash
+npm test
+```
+
+Ejecuta todas las pruebas: FPS, estado y controles del juego, colisiones, generación procedural, frustum y geometría de la escena. Los archivos `scripts/verify-*.cjs` también se pueden ejecutar individualmente con Node.
+
+Para ejecutar únicamente las pruebas que comparan velocidades de simulación:
+
+```bash
 npm run test:fps
 ```
 
-La prueba simula 30 y 144 FPS para comprobar la física en las tres dificultades. También verifica el reinicio, el rumbo de un disparo mientras se mueve el tanque, los selectores de cámara/color, el avance alineado con la mira en primera persona, las matrices de cámara (incluido el cañón a 90°), las colisiones AABB, el cañón, los impactos de proyectiles contra sólidos, la separación procedural de los bandos y la caída automática. No mide el FPS real del navegador.
+Esta prueba simula 30 y 144 FPS para comprobar los disparos en las tres dificultades y los impactos contra sólidos y drones en movimiento. No mide el FPS real del navegador.
 
 ## Implementación
 
