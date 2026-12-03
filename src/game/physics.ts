@@ -1,3 +1,4 @@
+import type { Aabb } from "./collision";
 import { PROJECTILE } from "../config/gameplay";
 import { getTankTransforms } from "../scene/turret";
 import type { ActiveProjectile, PowerLevel, TankPose, Vec3 } from "./types";
@@ -39,7 +40,8 @@ export function projectilePosition(
 
 export type Impact =
   | { kind: "target"; index: number; time: number }
-  | { kind: "ground"; time: number };
+  | { kind: "ground"; time: number }
+  | { kind: "obstacle"; index: number; time: number };
 
 function distanceSquared(
   shot: ActiveProjectile,
@@ -89,6 +91,49 @@ function sphereContact(
   return null;
 }
 
+/** Earliest contact with an AABB inflated by the projectile radius.
+ * X/Z are linear; Y is quadratic. Intersect the time intervals analytically
+ * rather than relying on the frame's final position. Corner contacts are
+ * intentionally conservative because an inflated AABB encloses the sphere.
+ */
+export function projectileBoxContact(shot: ActiveProjectile, box: Aabb, start: number, end: number): number | null {
+  const radius = PROJECTILE.radius;
+  let low = start, high = end;
+  for (const axis of [0, 2]) {
+    const min = box.min[axis] - radius, max = box.max[axis] + radius;
+    const origin = shot.origin[axis], speed = shot.velocity[axis];
+    if (Math.abs(speed) < 1e-10) {
+      if (origin < min || origin > max) return null;
+      continue;
+    }
+    const a = (min - origin) / speed, b = (max - origin) / speed;
+    low = Math.max(low, Math.min(a, b));
+    high = Math.min(high, Math.max(a, b));
+    if (low > high) return null;
+  }
+  const minY = box.min[1] - radius, maxY = box.max[1] + radius;
+  const y = (t: number) => shot.origin[1] + shot.velocity[1] * t - 0.5 * PROJECTILE.gravity * t * t;
+  const times = [low, high];
+  for (const bound of [minY, maxY]) {
+    const d = shot.velocity[1] ** 2 + 2 * PROJECTILE.gravity * (shot.origin[1] - bound);
+    if (d < 0) continue;
+    const root = Math.sqrt(d);
+    for (const t of [(shot.velocity[1] - root) / PROJECTILE.gravity, (shot.velocity[1] + root) / PROJECTILE.gravity]) {
+      if (t >= low && t <= high) times.push(t);
+    }
+  }
+  times.sort((a, b) => a - b);
+  for (let i = 0; i < times.length; i++) {
+    const t = times[i], value = y(t);
+    if (value >= minY - 1e-8 && value <= maxY + 1e-8) return t;
+    if (i + 1 < times.length) {
+      const middleY = y((t + times[i + 1]) / 2);
+      if (middleY >= minY && middleY <= maxY) return t;
+    }
+  }
+  return null;
+}
+
 export function firstImpact(
   shot: ActiveProjectile,
   start: number,
@@ -96,6 +141,7 @@ export function firstImpact(
   targets: readonly { readonly position: Vec3; readonly radius: number }[],
   hitTargets: readonly boolean[],
   targetAt?: (index: number, time: number) => Vec3,
+  solids: readonly Aabb[] = [],
 ): Impact | null {
   const groundDiscriminant =
     shot.velocity[1] ** 2 +
@@ -109,6 +155,13 @@ export function firstImpact(
       ? { kind: "ground", time: groundTime }
       : null;
 
+  // Solids win ties so that a target cannot be hit through an obstacle.
+  for (let index = 0; index < solids.length; index++) {
+    const contact = projectileBoxContact(shot, solids[index], start, Math.min(end, first?.time ?? end));
+    if (contact !== null && (first === null || contact <= first.time)) {
+      first = { kind: "obstacle", index, time: contact };
+    }
+  }
   for (let index = 0; index < targets.length; index++) {
     if (hitTargets[index]) continue;
     const target = targets[index];

@@ -94,6 +94,7 @@ export type GameEvent =
   | { kind: "fire"; power: PowerLevel; shots: number }
   | { kind: "hit"; index: number; hits: number; total: number }
   | { kind: "ground" }
+  | { kind: "obstacle"; index: number }
   | { kind: "won"; shots: number }
   | { kind: "reset"; seed: number }
   | { kind: "difficulty"; difficulty: Difficulty; seed: number };

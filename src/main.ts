@@ -17,7 +17,9 @@ const stage = document.querySelector<HTMLCanvasElement>("#stage");
 if (!stage) throw new Error("Canvas element not found.");
 const canvas = stage;
 
-const renderer = createRenderer(canvas);
+const options = new URLSearchParams(location.search);
+const measure = options.get("perf") === "1";
+const renderer = createRenderer(canvas, options.get("debug") === "1", options.get("cull") !== "0");
 const [atlas, bushTexture, terrain, sky, metal, wood, stone] = await Promise.all([
   renderer.loadTexture(atlasUrl, "nearest"),
   renderer.loadTexture(bushUrl, "nearest"),
@@ -32,10 +34,14 @@ const state = createGameState();
 const keyboard = createKeyboardInput(window);
 const viewport = { width: 1, height: 1 };
 let lastTime: number | null = null;
+let hudKey = "";
+let cachedHud: ReturnType<typeof createHud> | undefined;
+let sampleStart = performance.now();
+let samples = 0, rendered = 0, draws = 0, skipped = 0, cpuMs = 0;
 
 function render(): void {
   const camera = getCamera(state, canvas.width / canvas.height, state.cameraMode);
-  const overlay = createHud(atlas, viewport, {
+  const hudState = {
     camera: camera.mode,
     hits: state.hitTargets.filter(Boolean).length,
     targetCount: state.hitTargets.length,
@@ -44,14 +50,23 @@ function render(): void {
     shots: state.shotsFired,
     inFlight: state.projectile !== null,
     falling: state.fall !== null,
-  });
-  renderer.render(createScene(state, camera.eye, textures), camera, overlay);
+  };
+  const key = JSON.stringify([viewport.width, viewport.height, hudState]);
+  if (cachedHud === undefined || key !== hudKey) {
+    cachedHud = createHud(atlas, viewport, hudState);
+    hudKey = key;
+  }
+  const stats = renderer.render(createScene(state, camera.eye, textures), camera, cachedHud);
+  if (measure) { rendered++; draws += stats.drawCalls; skipped += stats.culled; }
 }
 
 function resize(): void {
   viewport.width = Math.max(1, canvas.clientWidth);
   viewport.height = Math.max(1, canvas.clientHeight);
-  const ratio = Math.min(window.devicePixelRatio, 2);
+  // Optional ?scale=0.75 reduces raster workload without changing game/HUD layout.
+  const requested = Number(options.get("scale") ?? "1");
+  const resolution = Number.isFinite(requested) ? Math.max(0.5, Math.min(1, requested)) : 1;
+  const ratio = Math.min(window.devicePixelRatio, 2) * resolution;
   renderer.resize(
     Math.max(1, Math.round(viewport.width * ratio)),
     Math.max(1, Math.round(viewport.height * ratio)),
@@ -68,10 +83,25 @@ document.addEventListener("visibilitychange", () => {
 });
 
 function frame(now: number): void {
+  const cpuStart = measure ? performance.now() : 0;
   const dt = lastTime === null ? 0 : Math.min((now - lastTime) / 1000, 0.1);
   lastTime = now;
   if (updateGameState(state, keyboard.read(), dt)) {
     render();
+  }
+  if (measure) {
+    samples++; cpuMs += performance.now() - cpuStart;
+    const elapsed = now - sampleStart;
+    if (elapsed >= 2000) {
+      console.info("Sudo Render perf", {
+        rafFPS: +(samples * 1000 / elapsed).toFixed(1),
+        renderedFPS: +(rendered * 1000 / elapsed).toFixed(1),
+        drawsPerRender: +(draws / Math.max(1, rendered)).toFixed(1),
+        culledPerRender: +(skipped / Math.max(1, rendered)).toFixed(1),
+        cpuMsPerTick: +(cpuMs / samples).toFixed(2),
+      });
+      sampleStart = now; samples = rendered = draws = skipped = cpuMs = 0;
+    }
   }
   requestAnimationFrame(frame);
 }

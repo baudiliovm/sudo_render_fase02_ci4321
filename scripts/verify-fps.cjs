@@ -219,3 +219,44 @@ assert.equal(ambientState.projectile, null);
 assert.equal(ambientState.shotsFired, 0);
 assert.ok(ambientState.hitTargets.every(hit => !hit));
 console.log("OK: ambient animation cannot alter player projectile or score.");
+
+const { firstImpact, projectileBoxContact } = require("../src/game/physics.ts");
+const box = { min: [-1, 0, -6], max: [1, 3, -5] };
+const shotThrough = { origin: [0, 2, 0], velocity: [0, 0, -22], elapsed: 0 };
+const hitTime = projectileBoxContact(shotThrough, box, 0, 0.5);
+assert.ok(Math.abs(hitTime - (5 - 0.18) / 22) < 1e-8);
+const behind = [{ position: [0, 1.5, -8], radius: 1.3 }];
+assert.equal(firstImpact(shotThrough, 0, 0.5, behind, [false], undefined, [box]).kind, "obstacle");
+const before = [{ position: [0, 1.9, -2.5], radius: 0.6 }];
+assert.equal(firstImpact(shotThrough, 0, 0.5, before, [false], undefined, [box]).kind, "target");
+assert.equal(projectileBoxContact({ ...shotThrough, origin: [0, 7, 0] }, box, 0, 0.5), null);
+// An entire crossing within one large frame must not tunnel through the box.
+for (const fps of [30, 144]) {
+  const player = createGameState();
+  player.layout = { ...player.layout, obstacles: [{ x: 0, z: -5.5, width: 2, depth: 1, height: 3, kind: "crate" }], parkedTanks: [] };
+  player.elevation = 5;
+  player.powerLevel = 3;
+  const contacts = [];
+  updateGameState(player, { ...noInput(), fire: true }, 0);
+  for (let i = 0; i < fps * 2 && player.projectile; i++) updateGameState(player, noInput(), 1 / fps, e => contacts.push(e));
+  assert.equal(player.projectile, null);
+  assert.equal(player.shotsFired, 1);
+  assert.ok(contacts.some(e => e.kind === "obstacle"));
+  assert.ok(player.hitTargets.every(hit => !hit));
+  updateGameState(player, { ...noInput(), fire: true }, 0);
+  assert.equal(player.shotsFired, 2);
+}
+console.log("OK: ballistic impacts stop at solids, preserve scoring and release the next shot at 30/144 FPS.");
+
+// Identity clip matrix: a conservative frustum test must keep edge intersections.
+const { extractFrustum, visibleInFrustum } = require("../src/rendering/frustum.ts");
+const identity = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];
+const planes = extractFrustum(identity);
+const modelAt = (x,y,z) => { const m = [...identity]; m[12]=x; m[13]=y; m[14]=z; return m; };
+assert.equal(visibleInFrustum({mesh:"box",model:modelAt(0,0,0)},planes),true);
+assert.equal(visibleInFrustum({mesh:"box",model:modelAt(1.4,0,0)},planes),true);
+assert.equal(visibleInFrustum({mesh:"box",model:modelAt(1.6,0,0)},planes),false);
+assert.equal(visibleInFrustum({mesh:"sphere",model:modelAt(1.9,0,0)},planes),true);
+assert.equal(visibleInFrustum({mesh:"cylinder",model:modelAt(0,0,1.8)},planes),true);
+assert.equal(visibleInFrustum({mesh:"box",model:modelAt(0,0,3)},planes),false);
+console.log("OK: conservative frustum culling keeps partially visible meshes.");

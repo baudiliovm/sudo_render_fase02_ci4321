@@ -19,6 +19,7 @@ import {
 } from "./geometry";
 
 import type { SceneObject, SceneOverlay } from "./types";
+import { extractFrustum, visibleInFrustum } from "./frustum";
 
 function uploadMesh(gl: WebGL2RenderingContext, data: MeshData) {
   const vao = gl.createVertexArray();
@@ -42,11 +43,11 @@ function uploadMesh(gl: WebGL2RenderingContext, data: MeshData) {
   return { vao, count: data.indices.length };
 }
 
-export function createRenderer(canvas: HTMLCanvasElement) {
+export function createRenderer(canvas: HTMLCanvasElement, debug = false, culling = true) {
   const context = canvas.getContext("webgl2", { antialias: true });
   if (!context) throw new Error("WebGL2 is not available.");
   const gl: WebGL2RenderingContext = context;
-  const ff = createFixedFunction(gl, { debug: true });
+  const ff = createFixedFunction(gl, { debug });
   gl.clearColor(...CLEAR_COLOR);
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.CULL_FACE);
@@ -69,7 +70,13 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   const overlayView = mat4.create();
   const overlayProjection = mat4.create();
 
+  const viewProjection = mat4.create();
+  let drawCalls = 0;
+  let culled = 0;
+  let frames = 0;
+
   function drawObject(object: SceneObject): void {
+    drawCalls++;
     const mesh = meshes[object.mesh];
     if (object.texture) {
       ff.enable(TEXTURE_2D);
@@ -132,7 +139,10 @@ export function createRenderer(canvas: HTMLCanvasElement) {
       objects: readonly SceneObject[],
       camera: SceneCamera,
       overlay?: SceneOverlay,
-    ): void {
+    ): { drawCalls: number; culled: number } {
+      drawCalls = 0;
+      culled = 0;
+      const planes = culling ? extractFrustum(mat4.multiply(viewProjection, camera.projection, camera.view)) : null;
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       ff.setViewMatrix(camera.view);
       ff.setProjectionMatrix(camera.projection);
@@ -148,6 +158,7 @@ export function createRenderer(canvas: HTMLCanvasElement) {
       const transparent: SceneObject[] = [];
       for (const object of objects) {
         if (object.sky) continue;
+        if (planes && !visibleInFrustum(object, planes)) { culled++; continue; }
         if (object.transparent) transparent.push(object);
         else drawObject(object);
       }
@@ -175,6 +186,13 @@ export function createRenderer(canvas: HTMLCanvasElement) {
         gl.enable(gl.DEPTH_TEST);
       }
       gl.bindVertexArray(null);
+      // Full per-draw validation is available with ?debug=1. In normal play,
+      // sample GL error state once per 120 rendered frames instead.
+      if (!debug && ++frames % 120 === 1) {
+        const error = gl.getError();
+        if (error !== gl.NO_ERROR && !gl.isContextLost()) throw new Error(`WebGL error ${error}`);
+      }
+      return { drawCalls, culled };
     },
   };
 }

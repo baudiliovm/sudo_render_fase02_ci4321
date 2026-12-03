@@ -159,6 +159,7 @@ export function updateGameState(
           state.targetTime + (shotTime - shot.elapsed),
           state.layout.targets,
         ),
+      getSolidBounds(state.layout),
     );
     if (impact !== null) {
       if (impact.kind === "target") {
@@ -172,6 +173,8 @@ export function updateGameState(
         });
         if (hits === state.layout.targets.length)
           onEvent?.({ kind: "won", shots: state.shotsFired });
+      } else if (impact.kind === "obstacle") {
+        onEvent?.({ kind: "obstacle", index: impact.index });
       } else {
         onEvent?.({ kind: "ground" });
       }
