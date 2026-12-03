@@ -1,5 +1,5 @@
 import { mat3, mat4 } from "gl-matrix";
-import type { PowerLevel } from "../game/types";
+import type { Difficulty, PowerLevel } from "../game/types";
 import type { SceneObject, SceneOverlay, Viewport } from "../rendering/types";
 import type { CameraMode } from "../scene/camera";
 import type { Color } from "../vendor/ff/ff";
@@ -41,6 +41,10 @@ interface HudState {
   hits: number;
   targetCount: number;
   power: PowerLevel;
+  difficulty: Difficulty;
+  shots: number;
+  inFlight: boolean;
+  falling: boolean;
 }
 
 export function createHud(
@@ -100,6 +104,20 @@ export function createHud(
     const color = i < state.power ? HUD_COLORS.powerOn : HUD_COLORS.powerOff;
     quad(powerX + (9 + 19 * i) * scale, margin + 17 * scale, 17 * scale, 14 * scale, color, "#");
   }
+
+  // All status text uses the existing glyph atlas and orthographic pass.
+  const difficulty = { normal: "NORMAL", hard: "DIFICIL", extreme: "EXTREMO" }[state.difficulty];
+  const status = state.falling ? "CAYENDO" : state.hits === state.targetCount ? "VICTORIA" : state.inFlight ? "EN VUELO" : "LISTO";
+  const bottomScale = Math.min(scale, width / 440);
+  const bottomWidth = 418 * bottomScale;
+  const bottomX = (width - bottomWidth) / 2;
+  const bottomY = height - 49 * bottomScale;
+  quad(bottomX, bottomY, bottomWidth, 39 * bottomScale, HUD_COLORS.panel);
+  quad(bottomX, bottomY, bottomWidth, bottomScale, HUD_COLORS.edge);
+  const first = `${difficulty}  /  DISPAROS ${state.shots}  /  ${status}`;
+  const controls = "WASD  FLECHAS  C  V  123  789  R";
+  text(first, (width - first.length * 7 * bottomScale) / 2, bottomY + 7 * bottomScale, bottomScale, HUD_COLORS.value);
+  text(controls, (width - controls.length * 7 * bottomScale) / 2, bottomY + 22 * bottomScale, bottomScale, HUD_COLORS.label);
 
   if (state.camera === "barrel") {
     const size = 20 * scale;

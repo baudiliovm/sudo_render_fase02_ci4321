@@ -134,3 +134,53 @@ assert.equal(tank.shotsFired, 1);
 updateGameState(tank, { ...noInput(), reset: true }, 0);
 assert.deepEqual(tank, createGameState());
 console.log("OK: the cannon follows the tank and shots already in flight keep their heading.");
+
+
+// Phase 02: verify the camera/color selectors, collisions and the optional fall.
+const { intersectAabb, tankBounds, obstacleBounds, blocked } = require("../src/game/collision.ts");
+const { getCamera } = require("../src/scene/camera.ts");
+const { GROUND, OBSTACLES, TANK_COLORS } = require("../src/config/scene.ts");
+const { moveTank } = require("../src/game/movement.ts");
+
+const selection = createGameState();
+for (const mode of ["top", "barrel", "chase"]) {
+  assert.equal(updateGameState(selection, { ...noInput(), cycleCamera: true }, 0), true);
+  assert.equal(selection.cameraMode, mode);
+  const camera = getCamera(selection, 16 / 9, mode);
+  assert.equal(camera.mode, mode);
+  assert.ok([...camera.view, ...camera.projection].every(Number.isFinite));
+}
+selection.elevation = 90;
+const vertical = getCamera(selection, 16 / 9, "barrel");
+assert.ok([...vertical.view].every(Number.isFinite));
+for (let i = 1; i <= TANK_COLORS.length; i++) {
+  updateGameState(selection, { ...noInput(), cycleColor: true }, 0);
+  assert.equal(selection.colorIndex, i % TANK_COLORS.length);
+}
+
+const unit = { min: [0, 0, 0], max: [1, 1, 1] };
+assert.equal(intersectAabb(unit, { min: [1, 0, 0], max: [2, 1, 1] })[0], false);
+const [overlaps, correction] = intersectAabb(unit, { min: [0.75, 0, 0], max: [2, 1, 1] });
+assert.equal(overlaps, true);
+assert.deepEqual(correction, [-0.25, 0, 0]);
+const obstacle = OBSTACLES[0];
+const approach = createGameState();
+approach.x = obstacle.x;
+approach.z = obstacle.z + obstacle.depth / 2 + 1.4 + 0.5;
+assert.equal(blocked(approach), false);
+const stopped = moveTank(approach, { ...noInput(), drive: 1 }, 0.2);
+assert.equal(intersectAabb(tankBounds(stopped), obstacleBounds[0])[0], false);
+assert.ok(stopped.z < approach.z);
+assert.ok(stopped.z > obstacle.z + obstacle.depth / 2);
+
+const falling = createGameState();
+falling.x = GROUND.center[0] + GROUND.size[0] / 2 - 0.1;
+falling.bodyYaw = -Math.PI / 2;
+updateGameState(falling, { ...noInput(), drive: 1 }, 0.1);
+assert.ok(falling.fall);
+updateGameState(falling, noInput(), 0.5);
+assert.ok(falling.y < 0);
+assert.ok(falling.x > GROUND.center[0] + GROUND.size[0] / 2);
+for (let i = 0; i < 60 && falling.fall; i++) updateGameState(falling, noInput(), 1 / 30);
+assert.deepEqual(falling, createGameState());
+console.log("OK: camera/color cycling, AABB blocking and falling/reset.");

@@ -43,7 +43,19 @@ El objetivo es acertar a los tres blancos. La cámara inicial sigue al tanque y 
 npm run test:fps
 ```
 
-La prueba simula 30 y 144 FPS para comprobar la física en las tres dificultades. También verifica el reinicio y el rumbo de un disparo mientras se mueve el tanque.
+La prueba simula 30 y 144 FPS para comprobar la física en las tres dificultades. También verifica el reinicio, el rumbo de un disparo mientras se mueve el tanque, los selectores de cámara/color, las matrices de cámara (incluido el cañón a 90°), las colisiones AABB y la caída automática. No mide el FPS real del navegador.
+
+## Implementación
+
+- Las matrices del tanque se componen en orden chasis → torreta → cañón → boca. El disparo conserva la posición y velocidad iniciales en el mundo.
+- La cámara de tercera persona sigue el chasis, la cenital usa proyección ortográfica y la del cañón toma sus ejes locales. El HUD se dibuja con el atlas de glifos y una segunda proyección ortográfica, sin HTML para los indicadores.
+- El cielo es una esfera texturizada sin iluminación, centrada en la cámara y dibujada sin escritura de profundidad. El terreno usa repetición UV y las superficies 3D usan mipmaps. Las mallas se suben una vez y los modelos de obstáculos se preparan al iniciar.
+- La colisión usa una AABB conservadora del chasis rotado; si una posición candidata se solapa con un obstáculo, se rechaza ese componente del desplazamiento. Los subpasos reducen el riesgo de atravesar objetos con un frame lento. El cañón no forma parte de la caja de colisión y los obstáculos no bloquean las balas.
+- En el borde se comprueba el centro del tanque. Si sale del rectángulo del suelo, conserva su velocidad horizontal y cae con gravedad hasta reiniciar la partida.
+
+## Video de defensa
+
+El video de entrega debe mostrar las tres cámaras, el HUD, el cambio de color, las texturas, los billboards, las colisiones y la caída. Duración exigida: de 5 a 10 minutos.
 
 ## Referencias
 
