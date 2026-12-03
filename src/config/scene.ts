@@ -18,6 +18,14 @@ export const COLORS = {
   projectile: [0.015, 0.015, 0.02],
 } satisfies Record<string, Color>;
 
+// Neutral metal is modulated by these material colors in FixedFunction.
+export const TANK_COLORS = [
+  [0.58, 0.67, 0.39], // olive
+  [0.83, 0.70, 0.48], // sand
+  [0.43, 0.63, 0.82], // slate blue
+  [0.68, 0.70, 0.72], // steel
+] as const satisfies readonly Color[];
+
 export const TARGETS = [
   { position: [-5, 4.983, -11.837], radius: 1.3 },
   { position: [0, 6.595, -22.895], radius: 1.3 },

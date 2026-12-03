@@ -1,5 +1,5 @@
 import { AIMING } from "../config/gameplay";
-import { TARGETS } from "../config/scene";
+import { TANK_COLORS, TARGETS } from "../config/scene";
 import { moveTank } from "./movement";
 import { firstImpact, launchProjectile } from "./physics";
 import { getTargetPosition } from "./targets";
@@ -13,6 +13,7 @@ export function createGameState(): GameState {
     turretYaw: 0,
     elevation: AIMING.initialElevation,
     cameraMode: "chase",
+    colorIndex: 0,
     powerLevel: 1,
     projectile: null,
     hitTargets: TARGETS.map(() => false),
@@ -39,6 +40,10 @@ export function updateGameState(
   }
 
   let changed = false;
+  if (input.cycleColor) {
+    state.colorIndex = (state.colorIndex + 1) % TANK_COLORS.length;
+    changed = true;
+  }
   if (input.cycleCamera) {
     const modes = ["chase", "top", "barrel"] as const;
     state.cameraMode = modes[(modes.indexOf(state.cameraMode) + 1) % modes.length];

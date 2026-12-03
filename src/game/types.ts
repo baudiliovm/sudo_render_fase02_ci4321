@@ -25,6 +25,7 @@ export interface AimingInput {
   reset: boolean;
   difficulty?: Difficulty;
   cycleCamera?: boolean;
+  cycleColor?: boolean;
 }
 
 export interface ActiveProjectile {
@@ -37,6 +38,7 @@ export interface ActiveProjectile {
 
 export interface GameState extends TankPose {
   cameraMode: CameraMode;
+  colorIndex: number;
   powerLevel: PowerLevel;
   projectile: ActiveProjectile | null;
   hitTargets: boolean[];

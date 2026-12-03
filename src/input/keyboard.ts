@@ -29,6 +29,7 @@ const CONTROL_KEYS = new Set([
   "Space",
   "KeyR",
   "KeyC",
+  "KeyV",
   ...POWER_KEYS.keys(),
   ...DIFFICULTY_KEYS.keys(),
 ]);
@@ -38,6 +39,7 @@ export function createKeyboardInput(target: Window) {
   let pendingPower: PowerLevel | undefined;
   let pendingFire = false;
   let pendingCamera = false;
+  let pendingColor = false;
   let pendingReset = false;
   let pendingDifficulty: Difficulty | undefined;
 
@@ -50,6 +52,10 @@ export function createKeyboardInput(target: Window) {
     )
       return;
     event.preventDefault();
+    if (event.code === "KeyV") {
+      if (!event.repeat) pendingColor = true;
+      return;
+    }
     if (event.code === "KeyC") {
       if (!event.repeat) pendingCamera = true;
       return;
@@ -81,6 +87,7 @@ export function createKeyboardInput(target: Window) {
   };
   const clear = (): void => {
     held.clear();
+    pendingColor = false;
     pendingCamera = false;
     pendingPower = undefined;
     pendingFire = false;
@@ -101,6 +108,8 @@ export function createKeyboardInput(target: Window) {
       const powerLevel = pendingPower;
       const fire = pendingFire;
       const cycleCamera = pendingCamera;
+      const cycleColor = pendingColor;
+      pendingColor = false;
       pendingCamera = false;
       const reset = pendingReset;
       const difficulty = pendingDifficulty;
@@ -116,6 +125,7 @@ export function createKeyboardInput(target: Window) {
         powerLevel,
         fire,
         cycleCamera,
+        cycleColor,
         reset,
         difficulty,
       };

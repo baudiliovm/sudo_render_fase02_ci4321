@@ -32,6 +32,7 @@ Abre la dirección local que muestra Vite. Para compilar, ejecuta `npm run build
 | `Espacio` | Disparar cuando la bala está disponible |
 | `R` | Reiniciar la partida |
 | `C` | Alternar cámara de tercera persona, cenital y primera persona |
+| `V` | Cambiar el color del metal del tanque |
 | `7` / `8` / `9` | Elegir dificultad Normal, Difícil o Extremo |
 
 El objetivo es acertar a los tres blancos. La cámara inicial sigue al tanque y la interfaz muestra la cámara, los aciertos y la fuerza. La bala vuelve a estar disponible después de tocar un blanco o el suelo. En las dificultades Difícil y Extremo los blancos se desplazan mientras se juega. Los arbustos se orientan hacia la cámara y el tanque y la bala pueden atravesarlos.
@@ -49,5 +50,6 @@ La prueba simula 30 y 144 FPS para comprobar la física en las tres dificultades
 - FixedFunction 1.2 y sus shaders provienen del [laboratorio de Jorge Palacios](https://github.com/jorge-codes/computer-graphics-usb/tree/main/ci4321-computer-graphics-i/lab/ff/v1.2).
 - El sprite del arbusto proviene de los recursos de prueba del [laboratorio de texturas](https://github.com/jorge-codes/computer-graphics-usb/blob/main/ci4321-computer-graphics-i/lab/06_texture_webgl/src/textures/bush.png).
 - El atlas de glifos y los iconos del HUD son recursos del proyecto.
+- Metal del tanque: `Synth-Metal_13-256x256.png`, del mismo paquete de Screaming Brain Studios (CC0 1.0); adaptado a una textura gris neutral para modular el color.
 - Terreno: `Synth-Ground_08-256x256.png`, [Synthetic Texture Pack de Screaming Brain Studios](https://screamingbrainstudios.itch.io/synthetic-texture-pack), CC0 1.0.
 - Cielo diurno: `skybox-day.png`, [Skyboxes de Kenney](https://kenney.nl/assets/skyboxes), CC0 1.0; reducido a 2048 × 1024 y convertido a JPEG para el proyecto.

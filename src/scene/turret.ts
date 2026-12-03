@@ -1,6 +1,6 @@
 import { mat4, type ReadonlyMat4, type ReadonlyVec3 } from "gl-matrix";
 import { CHASSIS } from "../config/gameplay";
-import { COLORS } from "../config/scene";
+import { COLORS, TANK_COLORS } from "../config/scene";
 import type { PowerLevel, TankPose } from "../game/types";
 import type { MeshName, SceneObject } from "../rendering/types";
 import type { Color } from "../vendor/ff/ff";
@@ -31,9 +31,12 @@ export function getTankTransforms(pose: TankPose) {
 export function createTank(
   pose: TankPose,
   powerLevel: PowerLevel,
+  colorIndex: number,
+  metal: WebGLTexture,
 ): SceneObject[] {
   const { body, turret, barrel } = getTankTransforms(pose);
   const objects: SceneObject[] = [];
+  const paint = TANK_COLORS[colorIndex % TANK_COLORS.length];
   const part = (
     mesh: MeshName,
     parent: ReadonlyMat4,
@@ -41,10 +44,11 @@ export function createTank(
     scale: ReadonlyVec3,
     color: Color,
     unlit = false,
+    texture?: WebGLTexture,
   ) => {
     const model = mat4.translate(mat4.create(), parent, position);
     mat4.scale(model, model, scale);
-    objects.push({ mesh, model, color, unlit });
+    objects.push({ mesh, model, color, unlit, texture });
   };
 
   part("box", body, [0, 0.14, 0], [2.58, 0.28, 2.62], COLORS.base);
@@ -53,12 +57,12 @@ export function createTank(
     const trackX = side * (CHASSIS.width - trackWidth) / 2;
     part("box", body, [trackX, 0.28, 0], [trackWidth, 0.56, CHASSIS.length], COLORS.base);
   }
-  part("box", body, [0, 0.755, 0], [2.65, 0.95, 2.45], COLORS.body);
-  part("box", body, [0, 1.25, 0], [2.8, 0.14, 2.6], COLORS.turret);
+  part("box", body, [0, 0.755, 0], [2.65, 0.95, 2.45], paint, false, metal);
+  part("box", body, [0, 1.25, 0], [2.8, 0.14, 2.6], paint, false, metal);
 
-  part("box", turret, [0, -0.12, 0.16], [1.7, 0.45, 1.57], COLORS.turret);
-  part("sphere", turret, [0, 0, 0], [0.72, 0.57, 0.72], COLORS.turret);
-  part("cylinder", barrel, [0, 0, -0.25], [0.18, 0.18, 2.2], COLORS.barrel);
+  part("box", turret, [0, -0.12, 0.16], [1.7, 0.45, 1.57], paint, false, metal);
+  part("sphere", turret, [0, 0, 0], [0.72, 0.57, 0.72], paint, false, metal);
+  part("cylinder", barrel, [0, 0, -0.25], [0.18, 0.18, 2.2], paint, false, metal);
   part("cylinder", barrel, [0, 0, -0.3], [0.26, 0.26, 0.55], COLORS.base);
   part("cylinder", barrel, [0, 0, -2.25], [0.24, 0.24, 0.2], COLORS.turret);
   part("cylinder", barrel, [0, 0, -2.45], [0.165, 0.165, 0.002], COLORS.muzzle);
