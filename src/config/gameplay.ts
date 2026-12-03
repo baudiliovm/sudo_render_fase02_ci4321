@@ -13,6 +13,8 @@ export const CHASSIS = {
   length: 2.8,
 } as const;
 
+export const TURRET = { pivotHeight: 1.6, barrelLength: 2.45 } as const;
+
 export const PROJECTILE = {
   radius: 0.18,
   gravity: 9.8,

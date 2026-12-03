@@ -1,14 +1,11 @@
 import { mat4, type ReadonlyMat4, type ReadonlyVec3 } from "gl-matrix";
-import { CHASSIS } from "../config/gameplay";
+import { CHASSIS, TURRET } from "../config/gameplay";
 import { COLORS, TANK_COLORS } from "../config/scene";
 import type { PowerLevel, TankPose } from "../game/types";
 import type { MeshName, SceneObject } from "../rendering/types";
 import type { Color } from "../vendor/ff/ff";
 
-export const TURRET = {
-  pivotHeight: 1.6,
-  barrelLength: 2.45,
-} as const;
+export { TURRET } from "../config/gameplay";
 
 export function getTankTransforms(pose: TankPose) {
   const body = mat4.fromTranslation(mat4.create(), [pose.x, pose.y, pose.z]);

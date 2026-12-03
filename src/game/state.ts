@@ -1,5 +1,6 @@
 import { AIMING, PROJECTILE } from "../config/gameplay";
 import { GROUND, TANK_COLORS } from "../config/scene";
+import { getSolidBounds } from "./collision";
 import { moveTank } from "./movement";
 import { firstImpact, launchProjectile } from "./physics";
 import { generateBattlefield, nextBattlefieldSeed } from "./procedural";
@@ -101,6 +102,7 @@ export function updateGameState(
       dt,
       state.cameraMode,
       state.layout.obstacles,
+      getSolidBounds(state.layout),
     );
     if (
       nextPose.x !== state.x ||
