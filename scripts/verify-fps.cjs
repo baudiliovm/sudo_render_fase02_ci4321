@@ -176,3 +176,25 @@ const fpMoved = moveTank(firstPerson, { ...noInput(), drive: 1 }, 0.5, "barrel")
 assert.ok(fpMoved.x < -2.7, "In first person, W should follow the turret heading");
 assert.ok(Math.abs(fpMoved.z) < 0.35, "First-person forward movement should no longer follow the old chassis axis");
 console.log("OK: first-person driving follows the current aiming direction.");
+
+// Verify the formation and clearance over a broad range of procedural seeds.
+for (const difficulty of ["normal", "hard", "extreme"]) {
+  for (let seed = 1; seed <= 100; seed++) {
+    const layout = generateBattlefield(difficulty, seed);
+    assert.equal(layout.parkedTanks.length, 6);
+    assert.equal(layout.obstacles.length, { normal: 6, hard: 8, extreme: 10 }[difficulty]);
+    assert.deepEqual(layout, generateBattlefield(difficulty, seed));
+    for (let i = 0; i < 3; i++) {
+      const left = layout.parkedTanks[i], right = layout.parkedTanks[i + 3];
+      assert.ok(left.x < right.x && left.z === right.z && left.z < -50);
+      assert.ok(Math.sin(left.bodyYaw) < 0 && Math.sin(right.bodyYaw) > 0);
+    }
+    for (const tank of layout.parkedTanks) {
+      for (const obstacle of layout.obstacles) {
+        assert.ok(Math.abs(tank.x - obstacle.x) >= 3 + obstacle.width / 2 ||
+          Math.abs(tank.z - obstacle.z) >= 3 + obstacle.depth / 2);
+      }
+    }
+  }
+}
+console.log("OK: 300 seeded layouts have inward-facing factions and obstacle clearance.");

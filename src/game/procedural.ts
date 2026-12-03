@@ -125,11 +125,14 @@ function generateObstacles(
           kind: "crate",
         };
 
-    if (distance2(x, z, 0, 0) < 9.5 ** 2) continue;
+    if (distance2(x, z, 0, 0) < 10.5 ** 2) continue;
+    // Keep the original launch positions and the moving target corridor clear.
+    if (Math.abs(x) < 12 + obstacle.width / 2 && z > -46 - obstacle.depth / 2 && z < 5 + obstacle.depth / 2) continue;
+    if (inFactionLane(obstacle) || nearHomage(x, z, obstacle.width, obstacle.depth)) continue;
     if (targets.some((target) => distance2(x, z, target.position[0], target.position[2]) < 5.4 ** 2)) continue;
     if (
       obstacles.some((other) =>
-        insideRect(x, z, obstacle.width, obstacle.depth, other, 1.9),
+        insideRect(x, z, obstacle.width, obstacle.depth, other, 4.5),
       )
     )
       continue;
@@ -144,6 +147,7 @@ function generateBushes(
   seed: number,
   obstacles: readonly BattlefieldObstacle[],
   targets: readonly TargetPlacement[],
+  parkedTanks: readonly PropTankPlacement[],
 ): BushPlacement[] {
   const rng = mulberry32(seed ^ 0x91826f51);
   const desired = difficulty === "normal" ? 12 : difficulty === "hard" ? 16 : 20;
@@ -160,6 +164,8 @@ function generateBushes(
     if (distance2(x, z, 0, 0) < 7.5 ** 2) continue;
     if (targets.some((target) => distance2(x, z, target.position[0], target.position[2]) < 3.7 ** 2)) continue;
     const width = randomIn(rng, 2.4, 4.6);
+    if (nearHomage(x, z, width, width)) continue;
+    if (parkedTanks.some(tank => distance2(x, z, tank.x, tank.z) < (3.3 + width / 2) ** 2)) continue;
     if (obstacles.some((obstacle) => insideRect(x, z, width, width * 0.8, obstacle, 1.2))) continue;
     if (bushes.some((other) => distance2(x, z, other.x, other.z) < ((width + other.width) * 0.55) ** 2)) continue;
     bushes.push({ x, z, width });
@@ -167,37 +173,36 @@ function generateBushes(
   return bushes;
 }
 
+// The tank mesh faces local -Z. These paired rows lie behind the shooting range.
+const FACTION_ROWS = [-55, -68, -81] as const;
+
 function generateParkedTanks(seed: number): PropTankPlacement[] {
   const rng = mulberry32(seed ^ 0x2fa01d7);
-  const leftZ = [-14, -28, -43];
-  const rightZ = [-19, -35, -50];
-  const parked: PropTankPlacement[] = [];
-  for (const z of leftZ) {
-    parked.push({
-      x: randomIn(rng, -25, -19),
-      z,
-      bodyYaw: Math.PI / 2 + randomIn(rng, -0.18, 0.18),
-      turretYaw: randomIn(rng, -0.2, 0.2),
-      elevation: randomIn(rng, 5, 22),
-      colorIndex: rng() > 0.5 ? 0 : 1,
-    });
+  const left: PropTankPlacement[] = [];
+  const right: PropTankPlacement[] = [];
+  for (const z of FACTION_ROWS) {
+    left.push({ x: randomIn(rng, -24, -19), z, bodyYaw: -Math.PI / 2,
+      turretYaw: 0, elevation: 5, colorIndex: left.length % 2 });
+    right.push({ x: randomIn(rng, 19, 24), z, bodyYaw: Math.PI / 2,
+      turretYaw: 0, elevation: 5, colorIndex: 2 + right.length % 2 });
   }
-  for (const z of rightZ) {
-    parked.push({
-      x: randomIn(rng, 19, 25),
-      z,
-      bodyYaw: -Math.PI / 2 + randomIn(rng, -0.18, 0.18),
-      turretYaw: randomIn(rng, -0.2, 0.2),
-      elevation: randomIn(rng, 5, 22),
-      colorIndex: rng() > 0.5 ? 2 : 3,
-    });
-  }
-  return parked;
+  return [...left, ...right];
+}
+
+// Reserve the entire row, including barrel clearance and room for the tracer.
+// The rectangular check accounts for the full candidate obstacle footprint.
+function inFactionLane(o: BattlefieldObstacle): boolean {
+  return Math.abs(o.x) < 28 + o.width / 2 &&
+    FACTION_ROWS.some(z => Math.abs(o.z - z) < 3.8 + o.depth / 2);
+}
+
+function nearHomage(x: number, z: number, width: number, depth: number): boolean {
+  return Math.abs(x + 29.5) < 3.4 + width / 2 &&
+    Math.abs(z + 82) < 3.4 + depth / 2;
 }
 
 export function nextBattlefieldSeed(previousSeed: number, difficulty: Difficulty): number {
-  const base = difficulty === "normal" ? 1001 : difficulty === "hard" ? 2001 : previousSeed + 1;
-  return difficulty === "extreme" ? base : previousSeed === 0 ? base : previousSeed;
+  return difficulty === "normal" ? 1001 : difficulty === "hard" ? 2001 : (previousSeed + 1) >>> 0;
 }
 
 export function generateBattlefield(
@@ -206,7 +211,7 @@ export function generateBattlefield(
 ): BattlefieldLayout {
   const targets = generateTargets(difficulty, seed);
   const obstacles = generateObstacles(difficulty, seed, targets);
-  const bushes = generateBushes(difficulty, seed, obstacles, targets);
   const parkedTanks = generateParkedTanks(seed);
+  const bushes = generateBushes(difficulty, seed, obstacles, targets, parkedTanks);
   return { seed, obstacles, bushes, parkedTanks, targets };
 }

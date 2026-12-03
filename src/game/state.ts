@@ -63,15 +63,12 @@ export function updateGameState(
     changed = true;
   }
   if (input.difficulty !== undefined && input.difficulty !== state.difficulty) {
-    state.difficulty = input.difficulty;
-    state.targetTime = 0;
-    state.layout = generateBattlefield(
-      state.difficulty,
-      nextBattlefieldSeed(state.layout.seed, state.difficulty),
-    );
-    state.hitTargets = state.layout.targets.map(() => false);
-    state.projectile = null;
-    state.shotsFired = 0;
+    // A changed layout could put an obstacle at the old player position.
+    // Start at the reserved spawn; preserve visual preferences and selected power.
+    const { cameraMode, colorIndex, powerLevel } = state;
+    Object.assign(state, freshState(input.difficulty,
+      nextBattlefieldSeed(state.layout.seed, input.difficulty)));
+    Object.assign(state, { cameraMode, colorIndex, powerLevel });
     onEvent?.({
       kind: "difficulty",
       difficulty: state.difficulty,
