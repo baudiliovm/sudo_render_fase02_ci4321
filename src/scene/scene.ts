@@ -1,8 +1,9 @@
 import { mat3, mat4, type ReadonlyVec3 } from "gl-matrix";
 import { GROUND } from "../config/scene";
 import { getTargetPosition } from "../game/targets";
-import type { GameState, PropTankPlacement, TargetPlacement, Vec3 } from "../game/types";
+import type { BattlefieldLayout, GameState, PropTankPlacement, TargetPlacement, Vec3 } from "../game/types";
 import type { SceneObject } from "../rendering/types";
+import { createAmbientShots } from "./ambient";
 import { createBillboards } from "./billboards";
 import { createObstacles } from "./obstacles";
 import { createProjectile } from "./projectile";
@@ -65,44 +66,53 @@ function createParkedTankObjects(
 
 function createHornetHomage(): SceneObject[] {
   const objects: SceneObject[] = [];
-  const baseX = -29.5;
-  const baseZ = -82;
-  objects.push({
-    mesh: "box",
-    model: transform([baseX, 0.12, baseZ], [2.2, 0.24, 2.2]),
-    color: [0.26, 0.19, 0.15],
-  });
-  objects.push({
-    mesh: "sphere",
-    model: transform([baseX, 1.25, baseZ], [0.52, 0.52, 0.52]),
-    color: [0.96, 0.96, 0.97],
-  });
-  objects.push({
-    mesh: "cylinder",
-    model: transform([baseX - 0.23, 1.78, baseZ - 0.12], [0.08, 0.08, 0.72]),
-    color: [0.96, 0.96, 0.97],
-  });
-  objects.push({
-    mesh: "cylinder",
-    model: transform([baseX + 0.23, 1.78, baseZ - 0.12], [0.08, 0.08, 0.72]),
-    color: [0.96, 0.96, 0.97],
-  });
-  objects.push({
-    mesh: "box",
-    model: transform([baseX - 0.12, 1.19, baseZ + 0.43], [0.1, 0.1, 0.1]),
-    color: [0.08, 0.08, 0.1],
-  });
-  objects.push({
-    mesh: "box",
-    model: transform([baseX + 0.12, 1.19, baseZ + 0.43], [0.1, 0.1, 0.1]),
-    color: [0.08, 0.08, 0.1],
-  });
-  objects.push({
-    mesh: "box",
-    model: transform([baseX, 0.64, baseZ + 0.1], [0.82, 0.64, 0.82]),
-    color: [0.69, 0.11, 0.14],
-  });
+  const x = -29.5, z = -82;
+  const white = [0.97, 0.96, 0.92] as const;
+  const black = [0.035, 0.026, 0.04] as const;
+  const red = [0.78, 0.085, 0.14] as const;
+  const ball = (position: Vec3, scale: Vec3, color: SceneObject["color"], tilt = 0) => {
+    const model = mat4.fromTranslation(mat4.create(), position);
+    mat4.rotateZ(model, model, tilt);
+    mat4.scale(model, model, scale);
+    objects.push({ mesh: "sphere", model, color });
+  };
+  objects.push({ mesh: "box", model: transform([x, 0.12, z], [2.2, 0.24, 2.2]), color: [0.26, 0.19, 0.15] });
+  // Dark legs and flared red cloak, with a white mask facing +Z (toward spawn).
+  for (const side of [-1, 1]) ball([x + side * 0.16, 0.36, z], [0.10, 0.19, 0.12], black);
+  ball([x, 0.72, z], [0.51, 0.49, 0.37], red);
+  ball([x, 0.99, z], [0.32, 0.24, 0.30], red);
+  ball([x, 1.39, z], [0.50, 0.46, 0.43], white);
+  for (const side of [-1, 1]) {
+    // Tall, outward-curving horns: two overlapping tapered ellipsoids each.
+    ball([x + side * 0.31, 1.91, z - 0.035], [0.155, 0.50, 0.16], white, -side * 0.29);
+    ball([x + side * 0.44, 2.24, z - 0.035], [0.095, 0.28, 0.105], white, -side * 0.40);
+    // Eyes project beyond the front of the ellipsoid, unlike the old buried cubes.
+    ball([x + side * 0.18, 1.39, z + 0.40], [0.115, 0.18, 0.063], black, side * 0.10);
+  }
+  // A thin silver needle next to the cloak completes the silhouette.
+  const needle = mat4.fromTranslation(mat4.create(), [x + 0.65, 0.36, z + 0.12]);
+  mat4.rotateZ(needle, needle, -0.20);
+  mat4.rotateX(needle, needle, Math.PI / 2);
+  mat4.scale(needle, needle, [0.035, 0.035, 1.62]);
+  objects.push({ mesh: "cylinder", model: needle, color: [0.72, 0.75, 0.80] });
   return objects;
+}
+
+// Static objects are rebuilt only when the generated layout or textures change.
+let cachedLayout: BattlefieldLayout | undefined;
+let cachedTextures: SceneTextures | undefined;
+let cachedObjects: SceneObject[] = [];
+function staticObjects(layout: BattlefieldLayout, textures: SceneTextures): readonly SceneObject[] {
+  if (cachedLayout !== layout || cachedTextures !== textures) {
+    cachedLayout = layout;
+    cachedTextures = textures;
+    cachedObjects = [
+      ...createParkedTankObjects(layout.parkedTanks, textures.metal),
+      ...createHornetHomage(),
+      ...createObstacles(textures.wood, textures.stone, layout.obstacles),
+    ];
+  }
+  return cachedObjects;
 }
 
 export function createScene(
@@ -137,8 +147,8 @@ export function createScene(
     },
   ];
 
-  objects.push(...createParkedTankObjects(state.layout.parkedTanks, textures.metal));
-  objects.push(...createHornetHomage());
+  objects.push(...staticObjects(state.layout, textures));
+  objects.push(...createAmbientShots(state.layout, state.ambientTime));
 
   for (const [index, target] of state.layout.targets.entries()) {
     if (state.hitTargets[index]) continue;
@@ -151,9 +161,6 @@ export function createScene(
     objects.push(...createTargetObjects(target, position, textures.metal));
   }
 
-  objects.push(
-    ...createObstacles(textures.wood, textures.stone, state.layout.obstacles),
-  );
   objects.push(...createTank(state, state.powerLevel, state.colorIndex, textures.metal));
   // Hide the loaded sphere in first person so it does not obstruct the sight.
   // The actual in-flight projectile remains visible.

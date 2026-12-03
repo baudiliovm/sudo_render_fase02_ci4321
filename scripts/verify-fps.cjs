@@ -198,3 +198,11 @@ for (const difficulty of ["normal", "hard", "extreme"]) {
   }
 }
 console.log("OK: 300 seeded layouts have inward-facing factions and obstacle clearance.");
+
+const ambientState = createGameState();
+updateGameState(ambientState, noInput(), 1);
+assert.equal(ambientState.ambientTime, 1);
+assert.equal(ambientState.projectile, null);
+assert.equal(ambientState.shotsFired, 0);
+assert.ok(ambientState.hitTargets.every(hit => !hit));
+console.log("OK: ambient animation cannot alter player projectile or score.");

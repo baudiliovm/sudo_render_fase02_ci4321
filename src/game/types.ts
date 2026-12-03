@@ -86,6 +86,7 @@ export interface GameState extends TankPose {
   shotsFired: number;
   difficulty: Difficulty;
   targetTime: number;
+  ambientTime: number;
   layout: BattlefieldLayout;
 }
 

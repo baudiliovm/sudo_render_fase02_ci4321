@@ -3,6 +3,7 @@ import { GROUND, TANK_COLORS } from "../config/scene";
 import { moveTank } from "./movement";
 import { firstImpact, launchProjectile } from "./physics";
 import { generateBattlefield, nextBattlefieldSeed } from "./procedural";
+import { ambientActive } from "../scene/ambient";
 import { getTargetPosition } from "./targets";
 import type { AimingInput, Difficulty, GameEvent, GameState } from "./types";
 
@@ -24,6 +25,7 @@ function freshState(difficulty: Difficulty, seed: number): GameState {
     shotsFired: 0,
     difficulty,
     targetTime: 0,
+    ambientTime: 0,
     layout,
   };
 }
@@ -180,6 +182,13 @@ export function updateGameState(
   if (dt > 0 && state.difficulty !== "normal") {
     state.targetTime += dt;
     if (state.hitTargets.some((hit) => !hit)) changed = true;
+  }
+  // Advance the clock even when idle; draw only while a tracer is visible
+  // or on the frame on which the last tracer disappears.
+  if (dt > 0) {
+    const wasActive = ambientActive(state.ambientTime);
+    state.ambientTime += dt;
+    if (wasActive || ambientActive(state.ambientTime)) changed = true;
   }
   return changed;
 }
