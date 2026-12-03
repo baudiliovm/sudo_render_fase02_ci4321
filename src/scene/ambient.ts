@@ -11,11 +11,14 @@ function phase(time: number, pair: number): number {
 }
 
 export function ambientActive(time: number): boolean {
-  return [0, 1, 2].some(pair => phase(time, pair) < FLIGHT);
+  return [0, 1, 2].some((pair) => phase(time, pair) < FLIGHT);
 }
 
 // Separate visual animation: never enters player projectile state or scoring.
-export function createAmbientShots(layout: BattlefieldLayout, time: number): SceneObject[] {
+export function createAmbientShots(
+  layout: BattlefieldLayout,
+  time: number,
+): SceneObject[] {
   const objects: SceneObject[] = [];
   for (let i = 0; i < 3; i++) {
     const p = phase(time, i);
@@ -32,12 +35,26 @@ export function createAmbientShots(layout: BattlefieldLayout, time: number): Sce
     ];
     const model = mat4.fromTranslation(mat4.create(), point);
     mat4.scale(model, model, [0.38, 0.13, 0.13]);
-    objects.push({ mesh: "sphere", model, color: [1, 0.75, 0.24], unlit: true });
+    objects.push({
+      mesh: "sphere",
+      model,
+      color: [1, 0.75, 0.24],
+      unlit: true,
+    });
     if (u < 0.08) {
-      const flash = mat4.fromTranslation(mat4.create(), [muzzle[12], muzzle[13], muzzle[14]]);
+      const flash = mat4.fromTranslation(mat4.create(), [
+        muzzle[12],
+        muzzle[13],
+        muzzle[14],
+      ]);
       const size = 0.35 * (1 - u / 0.08) + 0.08;
       mat4.scale(flash, flash, [size, size, size]);
-      objects.push({ mesh: "sphere", model: flash, color: [1, 0.88, 0.48], unlit: true });
+      objects.push({
+        mesh: "sphere",
+        model: flash,
+        color: [1, 0.88, 0.48],
+        unlit: true,
+      });
     }
   }
   return objects;

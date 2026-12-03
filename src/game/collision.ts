@@ -102,7 +102,11 @@ function baseSolidBounds(layout: BattlefieldLayout): readonly Aabb[] {
     const pad = 0.26;
     const gun: Aabb = { min: [Math.min(a[0], b[0]) - pad, Math.min(a[1], b[1]) - pad, Math.min(a[2], b[2]) - pad],
       max: [Math.max(a[0], b[0]) + pad, Math.max(a[1], b[1]) + pad, Math.max(a[2], b[2]) + pad] };
-    bounds.push(tankBounds(pose), turretBounds(pose), gun);
+    // The Void faction has raised solid horns; only its parked turret grows.
+    const turret = turretBounds(pose);
+    bounds.push(tankBounds(pose), tank.x < 0
+      ? { ...turret, max: [turret.max[0], pose.y + 2.66, turret.max[2]] }
+      : turret, gun);
   }
   solidCache.set(layout, bounds);
   return bounds;

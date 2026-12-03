@@ -120,7 +120,8 @@ export function createKeyboardInput(target: Window) {
       return {
         drive: Number(held.has("KeyW")) - Number(held.has("KeyS")),
         bodyTurn: Number(held.has("KeyA")) - Number(held.has("KeyD")),
-        turretTurn: Number(held.has("ArrowLeft")) - Number(held.has("ArrowRight")),
+        turretTurn:
+          Number(held.has("ArrowLeft")) - Number(held.has("ArrowRight")),
         elevation: Number(held.has("ArrowUp")) - Number(held.has("ArrowDown")),
         powerLevel,
         fire,

@@ -1,7 +1,13 @@
 import type { ReadonlyMat3, ReadonlyMat4 } from "gl-matrix";
 import type { Color } from "../vendor/ff/ff";
 
-export type MeshName = "plane" | "box" | "sphere" | "cylinder" | "quad";
+export type MeshName =
+  | "plane"
+  | "box"
+  | "sphere"
+  | "cylinder"
+  | "quad"
+  | "horn";
 
 export interface SceneObject {
   mesh: MeshName;

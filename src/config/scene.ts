@@ -22,10 +22,11 @@ export const COLORS = {
 
 // Neutral metal is modulated by these material colors in FixedFunction.
 export const TANK_COLORS = [
+  [1, 1, 1], // original red/gray/black camouflage (default player skin)
   [0.58, 0.67, 0.39], // olive
-  [0.83, 0.70, 0.48], // sand
+  [0.83, 0.7, 0.48], // sand
   [0.43, 0.63, 0.82], // slate blue
-  [0.68, 0.70, 0.72], // steel
+  [0.68, 0.7, 0.72], // steel
 ] as const satisfies readonly Color[];
 
 export const ALLY_TANK_COLORS = [0, 1] as const;

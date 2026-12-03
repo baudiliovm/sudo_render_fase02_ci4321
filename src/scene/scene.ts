@@ -2,11 +2,17 @@ import { mat3, mat4, type ReadonlyVec3 } from "gl-matrix";
 import { GROUND } from "../config/scene";
 import { droneOffset } from "../game/drone-motion";
 import { getTargetPosition } from "../game/targets";
-import type { BattlefieldLayout, GameState, PropTankPlacement, TargetPlacement, Vec3 } from "../game/types";
+import type {
+  BattlefieldLayout,
+  GameState,
+  PropTankPlacement,
+  TargetPlacement,
+  Vec3,
+} from "../game/types";
 import type { SceneObject } from "../rendering/types";
 import { createAmbientShots } from "./ambient";
-import { createCommanders } from "./commanders";
 import { createBillboards } from "./billboards";
+import { createCommanders } from "./commanders";
 import { createObstacles } from "./obstacles";
 import { createProjectile } from "./projectile";
 import { createTank } from "./turret";
@@ -21,6 +27,7 @@ export interface SceneTextures {
   terrain: WebGLTexture;
   sky: WebGLTexture;
   metal: WebGLTexture;
+  camouflage: WebGLTexture;
   wood: WebGLTexture;
   stone: WebGLTexture;
 }
@@ -32,12 +39,18 @@ function createTargetObjects(
 ): SceneObject[] {
   // The floating sphere is exactly the same shape as the hit volume.
   // Do not add decorative supports or discs outside the collision geometry.
-  return [{
-    mesh: "sphere",
-    model: transform(currentPosition, [target.radius, target.radius, target.radius]),
-    color: [0.94, 0.83, 0.36],
-    texture: metal,
-  }];
+  return [
+    {
+      mesh: "sphere",
+      model: transform(currentPosition, [
+        target.radius,
+        target.radius,
+        target.radius,
+      ]),
+      color: [0.94, 0.83, 0.36],
+      texture: metal,
+    },
+  ];
 }
 
 function createParkedTankObjects(
@@ -70,25 +83,44 @@ function createParkedTankObjects(
 let cachedLayout: BattlefieldLayout | undefined;
 let cachedTextures: SceneTextures | undefined;
 let cachedObjects: SceneObject[] = [];
-let cachedDrones: { index: number; parts: { object: SceneObject; model: mat4; base: Vec3 }[] }[] = [];
-function staticObjects(layout: BattlefieldLayout, textures: SceneTextures): readonly SceneObject[] {
+let cachedDrones: {
+  index: number;
+  parts: { object: SceneObject; model: mat4; base: Vec3 }[];
+}[] = [];
+function staticObjects(
+  layout: BattlefieldLayout,
+  textures: SceneTextures,
+): readonly SceneObject[] {
   if (cachedLayout !== layout || cachedTextures !== textures) {
     cachedLayout = layout;
     cachedTextures = textures;
     cachedObjects = [
       ...createParkedTankObjects(layout.parkedTanks, textures.metal),
       ...createCommanders(),
-      ...createObstacles(textures.wood, textures.stone, layout.obstacles.filter(o=>o.kind !== "air"), textures.metal),
+      ...createObstacles(
+        textures.wood,
+        textures.stone,
+        layout.obstacles.filter((o) => o.kind !== "air"),
+        textures.metal,
+      ),
     ];
     cachedDrones = [];
-    layout.obstacles.forEach((o,index)=> {
-      if(o.kind !== "air") return;
-      const parts = createObstacles(textures.wood,textures.stone,[o],textures.metal)
-        .map(object=> {
-          const model = mat4.clone(object.model);
-          return {object:{...object,model}, model, base:[model[12],model[13],model[14]] as Vec3};
-        });
-      cachedDrones.push({index,parts});
+    layout.obstacles.forEach((o, index) => {
+      if (o.kind !== "air") return;
+      const parts = createObstacles(
+        textures.wood,
+        textures.stone,
+        [o],
+        textures.metal,
+      ).map((object) => {
+        const model = mat4.clone(object.model);
+        return {
+          object: { ...object, model },
+          model,
+          base: [model[12], model[13], model[14]] as Vec3,
+        };
+      });
+      cachedDrones.push({ index, parts });
     });
   }
   return cachedObjects;
@@ -129,11 +161,15 @@ export function createScene(
   objects.push(...staticObjects(state.layout, textures));
   // Update only the translation column of each cached drone matrix.
   for (const drone of cachedDrones) {
-    const offset = droneOffset(drone.index,state.layout.seed,state.ambientTime);
-    for (const {object,model,base} of drone.parts) {
-      model[12] = base[0]+offset[0];
-      model[13] = base[1]+offset[1];
-      model[14] = base[2]+offset[2];
+    const offset = droneOffset(
+      drone.index,
+      state.layout.seed,
+      state.ambientTime,
+    );
+    for (const { object, model, base } of drone.parts) {
+      model[12] = base[0] + offset[0];
+      model[13] = base[1] + offset[1];
+      model[14] = base[2] + offset[2];
       objects.push(object);
     }
   }
@@ -151,7 +187,11 @@ export function createScene(
     objects.push(...createTargetObjects(target, position, textures.metal));
   }
 
-  objects.push(...createTank(state, state.powerLevel, state.colorIndex, textures.metal));
+  objects.push(
+    ...createTank(state, state.powerLevel, state.colorIndex, textures.metal, {
+      camouflage: textures.camouflage,
+    }),
+  );
   // Hide the loaded sphere in first person so it does not obstruct the sight.
   // The actual in-flight projectile remains visible.
   if (state.cameraMode !== "barrel" || state.projectile !== null)

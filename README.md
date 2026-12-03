@@ -22,18 +22,18 @@ Abre la dirección local que muestra Vite. Para compilar, ejecuta `npm run build
 
 ## Controles
 
-| Tecla | Acción |
-| --- | --- |
-| `W` / `S` | Avanzar y retroceder; en primera persona siguen la dirección de la mira |
-| `A` / `D` | Girar el chasis |
-| `←` / `→` | Girar la torreta |
-| `↑` / `↓` | Cambiar la elevación del cañón |
-| `1` / `2` / `3` | Seleccionar el nivel de fuerza |
-| `Espacio` | Disparar cuando la bala está disponible |
-| `R` | Reiniciar la partida manteniendo la dificultad actual |
-| `C` | Alternar cámara de tercera persona, cenital y primera persona |
-| `V` | Cambiar el color del metal del tanque |
-| `7` / `8` / `9` | Elegir dificultad Normal, Difícil o Extremo |
+| Tecla           | Acción                                                                  |
+| --------------- | ----------------------------------------------------------------------- |
+| `W` / `S`       | Avanzar y retroceder; en primera persona siguen la dirección de la mira |
+| `A` / `D`       | Girar el chasis                                                         |
+| `←` / `→`       | Girar la torreta                                                        |
+| `↑` / `↓`       | Cambiar la elevación del cañón                                          |
+| `1` / `2` / `3` | Seleccionar el nivel de fuerza                                          |
+| `Espacio`       | Disparar cuando la bala está disponible                                 |
+| `R`             | Reiniciar la partida manteniendo la dificultad actual                   |
+| `C`             | Alternar cámara de tercera persona, cenital y primera persona           |
+| `V`             | Cambiar el color del metal del tanque                                   |
+| `7` / `8` / `9` | Elegir dificultad Normal, Difícil o Extremo                             |
 
 El objetivo es acertar a los tres blancos. La cámara inicial sigue al tanque y la interfaz muestra la cámara, los aciertos y la fuerza. La bala vuelve a estar disponible después de tocar un blanco, un sólido o el suelo. En las dificultades Difícil y Extremo los blancos se desplazan mientras se juega. El campo de batalla ya no usa una disposición fija: al comenzar se genera con una semilla reproducible, ruido interpolado para concentrar vegetación y un muestreo con distancia mínima para evitar solapes incómodos. Normal usa una semilla fija. En Difícil y Extremo, la semilla cambia con cada reinicio, por lo que se reubican obstáculos, arbustos y bases de los blancos. Además se añadieron tanques estacionados de dos bandos sugeridos por color, blancos esféricos con acabado metálico y un pequeño easter egg modelado con primitivas como homenaje a Hornet. Los arbustos se orientan hacia la cámara y el tanque y la bala pueden atravesarlos. Las cajas, muros y tanques estacionados son sólidos para el chasis, la torreta, el cañón y los proyectiles del jugador. Los trazadores ambientales no interactúan con la partida. Si el centro del tanque sale del terreno, comienza una caída por gravedad y la partida se reinicia al descender 12 unidades.
 
@@ -84,6 +84,8 @@ Los niveles superiores seleccionan obstáculos mediante un conjunto de candidato
 
 ## SHAW vs. KWEH
 
-Un homenaje no oficial a Hollow Knight y Final Fantasy: dos facciones se enfrentan al fondo del campo de tiro. Hornet comanda la izquierda y Chocobo la derecha, identificados por estandartes con una máscara y un cristal geométricos. El jugador es un participante neutral que debe acertar a los tres blancos. Ambos comandantes son decorativos, se construyen con primitivas propias y tienen espacios reservados en la generación procedural; no se incorporan imágenes ni modelos de los videojuegos.
+Un homenaje no oficial a Hollow Knight y Final Fantasy: dos facciones se enfrentan al fondo del campo de tiro. Hornet comanda la izquierda y Chocobo la derecha, identificados por estandartes con una máscara y un cristal geométricos. El jugador es un participante neutral que debe acertar a los tres blancos. Ambos comandantes son decorativos, se construyen con primitivas propias y tienen espacios reservados en la generación procedural.
 
 Los tres tanques de la izquierda llevan armadura oscura, detalles carmesí y máscaras de marfil inspiradas en Hollow Knight. Los tres de la derecha llevan blindaje bronce/dorado y cristales celestes inspirados en Magitek de Final Fantasy. Son variantes visuales de la misma jerarquía chasis–torreta–cañón: conservan los colisionadores, las posiciones y los disparos ambientales. Las matrices de sus piezas se preparan una sola vez por escenario. El tanque del jugador conserva su apariencia y el selector de color `V`.
+
+El tanque del jugador comienza con un camuflaje urbano original rojo, gris y negro, dibujado en SVG y cargado como textura una sola vez. `V` alterna entre ese camuflaje y los cuatro acabados anteriores sobre metal neutral. Los tanques del Vacío tienen cuernos cónicos curvados de pocos polígonos; su colisionador de torreta incluye la nueva altura.

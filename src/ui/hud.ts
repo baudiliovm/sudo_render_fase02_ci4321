@@ -12,9 +12,15 @@ const CELLS = new Map(
     const column = index % COLUMNS;
     const row = Math.floor(index / COLUMNS);
     const matrix = mat3.fromValues(
-      1 / COLUMNS, 0, 0,
-      0, 1 / ROWS, 0,
-      column / COLUMNS, (ROWS - 1 - row) / ROWS, 1,
+      1 / COLUMNS,
+      0,
+      0,
+      0,
+      1 / ROWS,
+      0,
+      column / COLUMNS,
+      (ROWS - 1 - row) / ROWS,
+      1,
     );
     return [character, matrix] as const;
   }),
@@ -27,7 +33,7 @@ const CAMERA_NAMES: Record<CameraMode, string> = {
 };
 
 const HUD_COLORS = {
-  panel: [0.06, 0.10, 0.09, 0.88],
+  panel: [0.06, 0.1, 0.09, 0.88],
   edge: [0.52, 0.67, 0.43, 0.85],
   label: [0.71, 0.81, 0.66],
   value: [0.99, 0.97, 0.88],
@@ -57,11 +63,21 @@ export function createHud(
   const scale = Math.min(1.5, width / 375);
 
   function quad(
-    x: number, y: number, w: number, h: number, color: Color, character?: string,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    color: Color,
+    character?: string,
   ): void {
-    const model = mat4.fromTranslation(mat4.create(), [x + w / 2, height - y - h / 2, 0]);
+    const model = mat4.fromTranslation(mat4.create(), [
+      x + w / 2,
+      height - y - h / 2,
+      0,
+    ]);
     mat4.scale(model, model, [w, h, 1]);
-    const textureMatrix = character === undefined ? undefined : CELLS.get(character);
+    const textureMatrix =
+      character === undefined ? undefined : CELLS.get(character);
     objects.push({
       mesh: "quad",
       model,
@@ -72,7 +88,11 @@ export function createHud(
   }
 
   function text(
-    value: string, x: number, y: number, size: number, color: Color,
+    value: string,
+    x: number,
+    y: number,
+    size: number,
+    color: Color,
   ): void {
     for (const [index, character] of Array.from(value).entries()) {
       if (character === " ") continue;
@@ -89,25 +109,74 @@ export function createHud(
   const scoreX = (width - scoreWidth) / 2;
   const powerX = width - margin - powerWidth;
 
-  for (const [x, panelWidth] of [[margin, cameraWidth], [scoreX, scoreWidth], [powerX, powerWidth]]) {
+  for (const [x, panelWidth] of [
+    [margin, cameraWidth],
+    [scoreX, scoreWidth],
+    [powerX, powerWidth],
+  ]) {
     quad(x, margin, panelWidth, 35 * scale, HUD_COLORS.panel);
     quad(x, margin, panelWidth, scale, HUD_COLORS.edge);
   }
 
-  text("CÁMARA", margin + 9 * scale, margin + 7 * scale, labelSize, HUD_COLORS.label);
-  text(CAMERA_NAMES[state.camera], margin + 9 * scale, margin + 20 * scale, scale, HUD_COLORS.value);
-  text("PUNTAJE", (width - 7 * 7 * labelSize) / 2, margin + 7 * scale, labelSize, HUD_COLORS.label);
-  text(score, (width - score.length * 7 * scale) / 2, margin + 20 * scale, scale, HUD_COLORS.value);
-  text("FUERZA", powerX + 11 * scale, margin + 7 * scale, labelSize, HUD_COLORS.label);
+  text(
+    "CÁMARA",
+    margin + 9 * scale,
+    margin + 7 * scale,
+    labelSize,
+    HUD_COLORS.label,
+  );
+  text(
+    CAMERA_NAMES[state.camera],
+    margin + 9 * scale,
+    margin + 20 * scale,
+    scale,
+    HUD_COLORS.value,
+  );
+  text(
+    "PUNTAJE",
+    (width - 7 * 7 * labelSize) / 2,
+    margin + 7 * scale,
+    labelSize,
+    HUD_COLORS.label,
+  );
+  text(
+    score,
+    (width - score.length * 7 * scale) / 2,
+    margin + 20 * scale,
+    scale,
+    HUD_COLORS.value,
+  );
+  text(
+    "FUERZA",
+    powerX + 11 * scale,
+    margin + 7 * scale,
+    labelSize,
+    HUD_COLORS.label,
+  );
 
   for (let i = 0; i < 3; i++) {
     const color = i < state.power ? HUD_COLORS.powerOn : HUD_COLORS.powerOff;
-    quad(powerX + (9 + 19 * i) * scale, margin + 17 * scale, 17 * scale, 14 * scale, color, "#");
+    quad(
+      powerX + (9 + 19 * i) * scale,
+      margin + 17 * scale,
+      17 * scale,
+      14 * scale,
+      color,
+      "#",
+    );
   }
 
   // All status text uses the existing glyph atlas and orthographic pass.
-  const difficulty = { normal: "NORMAL", hard: "DIFICIL", extreme: "EXTREMO" }[state.difficulty];
-  const status = state.falling ? "CAYENDO" : state.hits === state.targetCount ? "VICTORIA" : state.inFlight ? "EN VUELO" : "LISTO";
+  const difficulty = { normal: "NORMAL", hard: "DIFICIL", extreme: "EXTREMO" }[
+    state.difficulty
+  ];
+  const status = state.falling
+    ? "CAYENDO"
+    : state.hits === state.targetCount
+      ? "VICTORIA"
+      : state.inFlight
+        ? "EN VUELO"
+        : "LISTO";
   const bottomScale = Math.min(scale, width / 440);
   const bottomWidth = 418 * bottomScale;
   const bottomX = (width - bottomWidth) / 2;
@@ -116,8 +185,20 @@ export function createHud(
   quad(bottomX, bottomY, bottomWidth, bottomScale, HUD_COLORS.edge);
   const first = `${difficulty}  /  DISPAROS ${state.shots}  /  ${status}`;
   const controls = "WASD  FLECHAS  C  V  123  789  R";
-  text(first, (width - first.length * 7 * bottomScale) / 2, bottomY + 7 * bottomScale, bottomScale, HUD_COLORS.value);
-  text(controls, (width - controls.length * 7 * bottomScale) / 2, bottomY + 22 * bottomScale, bottomScale, HUD_COLORS.label);
+  text(
+    first,
+    (width - first.length * 7 * bottomScale) / 2,
+    bottomY + 7 * bottomScale,
+    bottomScale,
+    HUD_COLORS.value,
+  );
+  text(
+    controls,
+    (width - controls.length * 7 * bottomScale) / 2,
+    bottomY + 22 * bottomScale,
+    bottomScale,
+    HUD_COLORS.label,
+  );
 
   if (state.camera === "barrel") {
     const size = 20 * scale;

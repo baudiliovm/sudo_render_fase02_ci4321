@@ -10,13 +10,24 @@ type Point = readonly [number, number, number];
 type UV = readonly [number, number];
 type QuadUVs = readonly [UV, UV, UV, UV];
 
-const QUAD_UVS: QuadUVs = [[0, 0], [1, 0], [1, 1], [0, 1]];
+const QUAD_UVS: QuadUVs = [
+  [0, 0],
+  [1, 0],
+  [1, 1],
+  [0, 1],
+];
 
 class MeshBuilder {
   private vertices: number[] = [];
 
   triangle(
-    a: Point, b: Point, c: Point, outward: Point, uvA: UV, uvB: UV, uvC: UV,
+    a: Point,
+    b: Point,
+    c: Point,
+    outward: Point,
+    uvA: UV,
+    uvB: UV,
+    uvC: UV,
   ): void {
     const u = b.map((value, i) => value - a[i]);
     const v = c.map((value, i) => value - a[i]);
@@ -39,7 +50,12 @@ class MeshBuilder {
   }
 
   quad(
-    a: Point, b: Point, c: Point, d: Point, outward: Point, uv = QUAD_UVS,
+    a: Point,
+    b: Point,
+    c: Point,
+    d: Point,
+    outward: Point,
+    uv = QUAD_UVS,
   ): void {
     this.triangle(a, b, c, outward, uv[0], uv[1], uv[2]);
     this.triangle(a, c, d, outward, uv[0], uv[2], uv[3]);
@@ -147,6 +163,57 @@ export function createSphere(slices = 20, stacks = 12): MeshData {
   return mesh.build();
 }
 
+/** Low-poly tapered horn along +Y, contained in the centered unit box.
+ * Three elliptical rings curve toward the tip; the last ring ends in a point. */
+export function createHorn(): MeshData {
+  const mesh = new MeshBuilder();
+  const rings = [
+    { y: -0.5, z: 0, rx: 0.46, rz: 0.45 },
+    { y: -0.16, z: -0.03, rx: 0.35, rz: 0.32 },
+    { y: 0.18, z: -0.12, rx: 0.18, rz: 0.19 },
+  ];
+  const tip: Point = [0, 0.5, -0.28];
+  const segments = 8;
+  const point = (ring: number, i: number): Point => {
+    const { y, z, rx, rz } = rings[ring];
+    const a = (i * 2 * Math.PI) / segments;
+    return [rx * Math.cos(a), y, z + rz * Math.sin(a)];
+  };
+  for (let i = 0; i < segments; i++) {
+    const a = ((i + 0.5) * 2 * Math.PI) / segments;
+    const outward: Point = [Math.cos(a), 0, Math.sin(a)];
+    for (let j = 0; j < rings.length - 1; j++) {
+      mesh.quad(
+        point(j, i),
+        point(j, i + 1),
+        point(j + 1, i + 1),
+        point(j + 1, i),
+        outward,
+      );
+    }
+    const j = rings.length - 1;
+    mesh.triangle(
+      point(j, i),
+      point(j, i + 1),
+      tip,
+      outward,
+      [0, 0],
+      [1, 0],
+      [0.5, 1],
+    );
+    mesh.triangle(
+      [0, -0.5, 0],
+      point(0, i),
+      point(0, i + 1),
+      [0, -1, 0],
+      [0.5, 0.5],
+      [0, 0],
+      [1, 0],
+    );
+  }
+  return mesh.build();
+}
+
 /** Closed cylinder, radius one, from z=0 to z=-1. */
 export function createCylinder(segments = 20): MeshData {
   checkSegments(segments, 3, 128);
@@ -159,12 +226,19 @@ export function createCylinder(segments = 20): MeshData {
       q: Point = [Math.cos(b), Math.sin(b), 0];
     const r: Point = [q[0], q[1], -1],
       s: Point = [p[0], p[1], -1];
-    mesh.quad(p, q, r, s, [Math.cos((a + b) / 2), Math.sin((a + b) / 2), 0], [
-      [i / segments, 1],
-      [(i + 1) / segments, 1],
-      [(i + 1) / segments, 0],
-      [i / segments, 0],
-    ]);
+    mesh.quad(
+      p,
+      q,
+      r,
+      s,
+      [Math.cos((a + b) / 2), Math.sin((a + b) / 2), 0],
+      [
+        [i / segments, 1],
+        [(i + 1) / segments, 1],
+        [(i + 1) / segments, 0],
+        [i / segments, 0],
+      ],
+    );
     mesh.triangle([0, 0, 0], p, q, [0, 0, 1], [0.5, 0.5], capUV(p), capUV(q));
     mesh.triangle([0, 0, -1], r, s, [0, 0, -1], [0.5, 0.5], capUV(r), capUV(s));
   }

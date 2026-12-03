@@ -11,6 +11,7 @@ import {
 import {
   createBox,
   createCylinder,
+  createHorn,
   createPlane,
   createQuad,
   createSphere,
@@ -18,8 +19,8 @@ import {
   type MeshData,
 } from "./geometry";
 
-import type { SceneObject, SceneOverlay } from "./types";
 import { extractFrustum, visibleInFrustum } from "./frustum";
+import type { SceneObject, SceneOverlay } from "./types";
 
 function uploadMesh(gl: WebGL2RenderingContext, data: MeshData) {
   const vao = gl.createVertexArray();
@@ -43,7 +44,11 @@ function uploadMesh(gl: WebGL2RenderingContext, data: MeshData) {
   return { vao, count: data.indices.length };
 }
 
-export function createRenderer(canvas: HTMLCanvasElement, debug = false, culling = true) {
+export function createRenderer(
+  canvas: HTMLCanvasElement,
+  debug = false,
+  culling = true,
+) {
   const context = canvas.getContext("webgl2", { antialias: true });
   if (!context) throw new Error("WebGL2 is not available.");
   const gl: WebGL2RenderingContext = context;
@@ -63,6 +68,7 @@ export function createRenderer(canvas: HTMLCanvasElement, debug = false, culling
     box: uploadMesh(gl, createBox()),
     sphere: uploadMesh(gl, createSphere()),
     cylinder: uploadMesh(gl, createCylinder()),
+    horn: uploadMesh(gl, createHorn()),
     quad: uploadMesh(gl, createQuad()),
   };
   const normal = mat3.create();
@@ -113,7 +119,12 @@ export function createRenderer(canvas: HTMLCanvasElement, debug = false, culling
       }
       gl.viewport(0, 0, width, height);
     },
-    async loadTexture(url: string, filter: "linear" | "nearest" = "linear", repeat = false, mipmaps = false) {
+    async loadTexture(
+      url: string,
+      filter: "linear" | "nearest" = "linear",
+      repeat = false,
+      mipmaps = false,
+    ) {
       const image = new Image();
       image.src = url;
       await image.decode();
@@ -124,14 +135,31 @@ export function createRenderer(canvas: HTMLCanvasElement, debug = false, culling
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
       gl.texImage2D(
-        gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image,
+        gl.TEXTURE_2D,
+        0,
+        gl.RGBA,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        image,
       );
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       if (mipmaps) gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mipmaps ? gl.LINEAR_MIPMAP_LINEAR : sampling);
+      gl.texParameteri(
+        gl.TEXTURE_2D,
+        gl.TEXTURE_MIN_FILTER,
+        mipmaps ? gl.LINEAR_MIPMAP_LINEAR : sampling,
+      );
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, sampling);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+      gl.texParameteri(
+        gl.TEXTURE_2D,
+        gl.TEXTURE_WRAP_S,
+        repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE,
+      );
+      gl.texParameteri(
+        gl.TEXTURE_2D,
+        gl.TEXTURE_WRAP_T,
+        repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE,
+      );
       gl.bindTexture(gl.TEXTURE_2D, null);
       return texture;
     },
@@ -142,7 +170,11 @@ export function createRenderer(canvas: HTMLCanvasElement, debug = false, culling
     ): { drawCalls: number; culled: number } {
       drawCalls = 0;
       culled = 0;
-      const planes = culling ? extractFrustum(mat4.multiply(viewProjection, camera.projection, camera.view)) : null;
+      const planes = culling
+        ? extractFrustum(
+            mat4.multiply(viewProjection, camera.projection, camera.view),
+          )
+        : null;
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       ff.setViewMatrix(camera.view);
       ff.setProjectionMatrix(camera.projection);
@@ -158,7 +190,10 @@ export function createRenderer(canvas: HTMLCanvasElement, debug = false, culling
       const transparent: SceneObject[] = [];
       for (const object of objects) {
         if (object.sky) continue;
-        if (planes && !visibleInFrustum(object, planes)) { culled++; continue; }
+        if (planes && !visibleInFrustum(object, planes)) {
+          culled++;
+          continue;
+        }
         if (object.transparent) transparent.push(object);
         else drawObject(object);
       }
@@ -177,7 +212,15 @@ export function createRenderer(canvas: HTMLCanvasElement, debug = false, culling
 
       if (overlay) {
         ff.setViewMatrix(overlayView);
-        mat4.ortho(overlayProjection, 0, overlay.width, 0, overlay.height, -1, 1);
+        mat4.ortho(
+          overlayProjection,
+          0,
+          overlay.width,
+          0,
+          overlay.height,
+          -1,
+          1,
+        );
         ff.setProjectionMatrix(overlayProjection);
         gl.disable(gl.DEPTH_TEST);
         gl.enable(gl.BLEND);
@@ -190,7 +233,8 @@ export function createRenderer(canvas: HTMLCanvasElement, debug = false, culling
       // sample GL error state once per 120 rendered frames instead.
       if (!debug && ++frames % 120 === 1) {
         const error = gl.getError();
-        if (error !== gl.NO_ERROR && !gl.isContextLost()) throw new Error(`WebGL error ${error}`);
+        if (error !== gl.NO_ERROR && !gl.isContextLost())
+          throw new Error(`WebGL error ${error}`);
       }
       return { drawCalls, culled };
     },

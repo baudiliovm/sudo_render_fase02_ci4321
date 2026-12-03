@@ -1,11 +1,11 @@
 import { AIMING, PROJECTILE } from "../config/gameplay";
 import { GROUND, TANK_COLORS } from "../config/scene";
+import { ambientActive } from "../scene/ambient";
 import { getSolidBounds } from "./collision";
 import { droneOffset } from "./drone-motion";
 import { moveTank } from "./movement";
 import { firstImpact, launchProjectile } from "./physics";
 import { generateBattlefield, nextBattlefieldSeed } from "./procedural";
-import { ambientActive } from "../scene/ambient";
 import { getTargetPosition } from "./targets";
 import type { AimingInput, Difficulty, GameEvent, GameState } from "./types";
 
@@ -63,15 +63,21 @@ export function updateGameState(
   }
   if (input.cycleCamera) {
     const modes = ["chase", "top", "barrel"] as const;
-    state.cameraMode = modes[(modes.indexOf(state.cameraMode) + 1) % modes.length];
+    state.cameraMode =
+      modes[(modes.indexOf(state.cameraMode) + 1) % modes.length];
     changed = true;
   }
   if (input.difficulty !== undefined && input.difficulty !== state.difficulty) {
     // A changed layout could put an obstacle at the old player position.
     // Start at the reserved spawn; preserve visual preferences and selected power.
     const { cameraMode, colorIndex, powerLevel } = state;
-    Object.assign(state, freshState(input.difficulty,
-      nextBattlefieldSeed(state.layout.seed, input.difficulty)));
+    Object.assign(
+      state,
+      freshState(
+        input.difficulty,
+        nextBattlefieldSeed(state.layout.seed, input.difficulty),
+      ),
+    );
     Object.assign(state, { cameraMode, colorIndex, powerLevel });
     onEvent?.({
       kind: "difficulty",
@@ -162,9 +168,14 @@ export function updateGameState(
           state.layout.seed,
         ),
       getSolidBounds(state.layout),
-      (index,shotTime) => state.layout.obstacles[index]?.kind === "air"
-        ? droneOffset(index,state.layout.seed,state.ambientTime + shotTime - shot.elapsed)
-        : undefined,
+      (index, shotTime) =>
+        state.layout.obstacles[index]?.kind === "air"
+          ? droneOffset(
+              index,
+              state.layout.seed,
+              state.ambientTime + shotTime - shot.elapsed,
+            )
+          : undefined,
     );
     if (impact !== null) {
       if (impact.kind === "target") {
@@ -198,7 +209,12 @@ export function updateGameState(
   if (dt > 0) {
     const wasActive = ambientActive(state.ambientTime);
     state.ambientTime += dt;
-    if (wasActive || ambientActive(state.ambientTime) || state.layout.obstacles.some(o=>o.kind === "air")) changed = true;
+    if (
+      wasActive ||
+      ambientActive(state.ambientTime) ||
+      state.layout.obstacles.some((o) => o.kind === "air")
+    )
+      changed = true;
   }
   return changed;
 }
