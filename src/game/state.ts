@@ -74,7 +74,7 @@ export function updateGameState(
     }
     changed = true;
   } else {
-    const nextPose = moveTank(state, input, dt);
+    const nextPose = moveTank(state, input, dt, state.cameraMode);
     if (
       nextPose.x !== state.x ||
       nextPose.z !== state.z ||

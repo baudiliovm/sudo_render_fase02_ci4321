@@ -24,7 +24,7 @@ Abre la dirección local que muestra Vite. Para compilar, ejecuta `npm run build
 
 | Tecla | Acción |
 | --- | --- |
-| `W` / `S` | Avanzar y retroceder |
+| `W` / `S` | Avanzar y retroceder; en primera persona siguen la dirección de la mira |
 | `A` / `D` | Girar el chasis |
 | `←` / `→` | Girar la torreta |
 | `↑` / `↓` | Cambiar la elevación del cañón |
@@ -43,7 +43,7 @@ El objetivo es acertar a los tres blancos. La cámara inicial sigue al tanque y 
 npm run test:fps
 ```
 
-La prueba simula 30 y 144 FPS para comprobar la física en las tres dificultades. También verifica el reinicio, el rumbo de un disparo mientras se mueve el tanque, los selectores de cámara/color, las matrices de cámara (incluido el cañón a 90°), las colisiones AABB y la caída automática. No mide el FPS real del navegador.
+La prueba simula 30 y 144 FPS para comprobar la física en las tres dificultades. También verifica el reinicio, el rumbo de un disparo mientras se mueve el tanque, los selectores de cámara/color, el avance alineado con la mira en primera persona, las matrices de cámara (incluido el cañón a 90°), las colisiones AABB y la caída automática. No mide el FPS real del navegador.
 
 ## Implementación
 
