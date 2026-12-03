@@ -195,7 +195,7 @@ for (const difficulty of ["normal", "hard", "extreme"]) {
   for (let seed = 1; seed <= 100; seed++) {
     const layout = generateBattlefield(difficulty, seed);
     assert.equal(layout.parkedTanks.length, 6);
-    assert.equal(layout.obstacles.length, { normal: 6, hard: 8, extreme: 10 }[difficulty]);
+    assert.equal(layout.obstacles.length, { normal: 6, hard: 8, extreme: 12 }[difficulty]);
     assert.deepEqual(layout, generateBattlefield(difficulty, seed));
     for (let i = 0; i < 3; i++) {
       const left = layout.parkedTanks[i], right = layout.parkedTanks[i + 3];
@@ -321,7 +321,7 @@ for (const difficulty of ["hard","extreme"]) {
     const layout=generateBattlefield(difficulty,seed);
     const [mx,mz]=targetMotionEnvelope(difficulty);
     const air=layout.obstacles.filter(o=>o.kind==="air");
-    assert.equal(air.length,difficulty==="extreme"?2:0);
+    assert.equal(air.length,difficulty==="extreme"?4:0);
     const bounds=getObstacleBounds(layout.obstacles);
     for (let i=0;i<layout.obstacles.length;i++) {
       const o=layout.obstacles[i];
@@ -347,7 +347,7 @@ const droneMeshes = { box: createBox(), cylinder: createCylinder() };
 const dummyTexture = {};
 for (let seed = 1; seed <= 100; seed++) {
   const drones = generateBattlefield("extreme", seed).obstacles.filter(o => o.kind === "air");
-  assert.equal(drones.length, 2);
+  assert.equal(drones.length, 4);
   for (const drone of drones) {
     const bounds = getObstacleBounds([drone])[0];
     const parts = createObstacles(dummyTexture, dummyTexture, [drone], dummyTexture);
@@ -367,4 +367,36 @@ for (let seed = 1; seed <= 100; seed++) {
     }
   }
 }
-console.log("OK: 200 drones have four rotors and every mesh vertex fits the elevated AABB.");
+console.log("OK: 400 drones have four rotors and every mesh vertex fits the elevated AABB.");
+
+// Hover is shared by render and physics; swept footprints are reserved.
+const { droneOffset, DRONE_SWAY, DRONE_MIN_BASE } = require("../src/game/drone-motion.ts");
+const { movingBoxContact } = require("../src/game/physics.ts");
+for(let seed=1;seed<=100;seed++) {
+  const layout=generateBattlefield("extreme",seed);
+  const [mx,mz]=targetMotionEnvelope("extreme");
+  for(let index=0;index<layout.obstacles.length;index++) {
+    const o=layout.obstacles[index];
+    if(o.kind!=="air") continue;
+    assert.ok(o.baseY>=DRONE_MIN_BASE);
+    assert.ok(layout.targets.every(t=>Math.abs(o.x-t.position[0])>=mx+t.radius+o.width/2+0.6+DRONE_SWAY.x || Math.abs(o.z-t.position[2])>=mz+t.radius+o.depth/2+0.6+DRONE_SWAY.z));
+    const base=getSolidBounds(layout)[index];
+    for(const t of [0,0.5,1,3,6]) {
+      const offset=droneOffset(index,seed,t);
+      const live=getSolidBounds(layout,t)[index];
+      for(let a=0;a<3;a++) assert.ok(Math.abs(live.min[a]-base.min[a]-offset[a])<1e-8);
+      assert.equal(blockedAgainst({...createGameState(),x:o.x,z:o.z,elevation:90},[live]),false);
+    }
+  }
+}
+const movingShot={origin:[0,5.5,0],velocity:[0,0,-22],elapsed:0};
+const movingBox={min:[-0.5,4.5,-6],max:[0.5,6.5,-5]};
+const shift=t=>[0.25*Math.sin(t),0.1*Math.sin(t*1.4),0.3*Math.cos(t)];
+const referenceContact=movingBoxContact(movingShot,movingBox,0,0.5,shift);
+assert.ok(referenceContact!==null);
+for(const fps of [30,144]) {
+  let contact=null;
+  for(let t=0;t<0.5 && contact===null;t+=1/fps) contact=movingBoxContact(movingShot,movingBox,t,Math.min(0.5,t+1/fps),shift);
+  assert.ok(contact!==null && Math.abs(contact-referenceContact)<0.0001);
+}
+console.log("OK: four hovering drones reserve their swept footprints and synchronize moving impacts at 30/144 FPS.");

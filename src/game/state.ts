@@ -1,6 +1,7 @@
 import { AIMING, PROJECTILE } from "../config/gameplay";
 import { GROUND, TANK_COLORS } from "../config/scene";
 import { getSolidBounds } from "./collision";
+import { droneOffset } from "./drone-motion";
 import { moveTank } from "./movement";
 import { firstImpact, launchProjectile } from "./physics";
 import { generateBattlefield, nextBattlefieldSeed } from "./procedural";
@@ -102,7 +103,7 @@ export function updateGameState(
       dt,
       state.cameraMode,
       state.layout.obstacles,
-      getSolidBounds(state.layout),
+      getSolidBounds(state.layout, state.ambientTime + dt),
     );
     if (
       nextPose.x !== state.x ||
@@ -161,6 +162,9 @@ export function updateGameState(
           state.layout.seed,
         ),
       getSolidBounds(state.layout),
+      (index,shotTime) => state.layout.obstacles[index]?.kind === "air"
+        ? droneOffset(index,state.layout.seed,state.ambientTime + shotTime - shot.elapsed)
+        : undefined,
     );
     if (impact !== null) {
       if (impact.kind === "target") {
@@ -194,7 +198,7 @@ export function updateGameState(
   if (dt > 0) {
     const wasActive = ambientActive(state.ambientTime);
     state.ambientTime += dt;
-    if (wasActive || ambientActive(state.ambientTime)) changed = true;
+    if (wasActive || ambientActive(state.ambientTime) || state.layout.obstacles.some(o=>o.kind === "air")) changed = true;
   }
   return changed;
 }

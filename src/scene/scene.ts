@@ -1,5 +1,6 @@
 import { mat3, mat4, type ReadonlyVec3 } from "gl-matrix";
 import { GROUND } from "../config/scene";
+import { droneOffset } from "../game/drone-motion";
 import { getTargetPosition } from "../game/targets";
 import type { BattlefieldLayout, GameState, PropTankPlacement, TargetPlacement, Vec3 } from "../game/types";
 import type { SceneObject } from "../rendering/types";
@@ -102,6 +103,7 @@ function createHornetHomage(): SceneObject[] {
 let cachedLayout: BattlefieldLayout | undefined;
 let cachedTextures: SceneTextures | undefined;
 let cachedObjects: SceneObject[] = [];
+let cachedDrones: { index: number; parts: { object: SceneObject; model: mat4; base: Vec3 }[] }[] = [];
 function staticObjects(layout: BattlefieldLayout, textures: SceneTextures): readonly SceneObject[] {
   if (cachedLayout !== layout || cachedTextures !== textures) {
     cachedLayout = layout;
@@ -109,8 +111,18 @@ function staticObjects(layout: BattlefieldLayout, textures: SceneTextures): read
     cachedObjects = [
       ...createParkedTankObjects(layout.parkedTanks, textures.metal),
       ...createHornetHomage(),
-      ...createObstacles(textures.wood, textures.stone, layout.obstacles, textures.metal),
+      ...createObstacles(textures.wood, textures.stone, layout.obstacles.filter(o=>o.kind !== "air"), textures.metal),
     ];
+    cachedDrones = [];
+    layout.obstacles.forEach((o,index)=> {
+      if(o.kind !== "air") return;
+      const parts = createObstacles(textures.wood,textures.stone,[o],textures.metal)
+        .map(object=> {
+          const model = mat4.clone(object.model);
+          return {object:{...object,model}, model, base:[model[12],model[13],model[14]] as Vec3};
+        });
+      cachedDrones.push({index,parts});
+    });
   }
   return cachedObjects;
 }
@@ -148,6 +160,16 @@ export function createScene(
   ];
 
   objects.push(...staticObjects(state.layout, textures));
+  // Update only the translation column of each cached drone matrix.
+  for (const drone of cachedDrones) {
+    const offset = droneOffset(drone.index,state.layout.seed,state.ambientTime);
+    for (const {object,model,base} of drone.parts) {
+      model[12] = base[0]+offset[0];
+      model[13] = base[1]+offset[1];
+      model[14] = base[2]+offset[2];
+      objects.push(object);
+    }
+  }
   objects.push(...createAmbientShots(state.layout, state.ambientTime));
 
   for (const [index, target] of state.layout.targets.entries()) {

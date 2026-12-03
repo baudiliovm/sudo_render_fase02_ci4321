@@ -134,6 +134,27 @@ export function projectileBoxContact(shot: ActiveProjectile, box: Aabb, start: n
   return null;
 }
 
+/** Approximate smooth drone translations by short linear segments. In each
+ * segment the existing analytic ballistic/AABB test runs in relative space. */
+export function movingBoxContact(shot: ActiveProjectile, box: Aabb,
+  start: number, end: number, offsetAt: (time: number) => Vec3): number | null {
+  const steps = Math.max(1, Math.ceil((end-start)*240));
+  let a = start, offset = offsetAt(a);
+  for (let i=1;i<=steps;i++) {
+    const b = start + (end-start)*i/steps, next = offsetAt(b);
+    const h = b-a;
+    const v: Vec3 = h > 0 ? [(next[0]-offset[0])/h,(next[1]-offset[1])/h,(next[2]-offset[2])/h] : [0,0,0];
+    const relative: ActiveProjectile = {
+      origin: [shot.origin[0]-offset[0]+v[0]*a,shot.origin[1]-offset[1]+v[1]*a,shot.origin[2]-offset[2]+v[2]*a],
+      velocity: [shot.velocity[0]-v[0],shot.velocity[1]-v[1],shot.velocity[2]-v[2]], elapsed: shot.elapsed,
+    };
+    const contact = projectileBoxContact(relative,box,a,b);
+    if (contact !== null) return contact;
+    a=b; offset=next;
+  }
+  return null;
+}
+
 export function firstImpact(
   shot: ActiveProjectile,
   start: number,
@@ -142,6 +163,7 @@ export function firstImpact(
   hitTargets: readonly boolean[],
   targetAt?: (index: number, time: number) => Vec3,
   solids: readonly Aabb[] = [],
+  movingOffsetAt?: (index: number, time: number) => Vec3 | undefined,
 ): Impact | null {
   const groundDiscriminant =
     shot.velocity[1] ** 2 +
@@ -157,7 +179,10 @@ export function firstImpact(
 
   // Solids win ties so that a target cannot be hit through an obstacle.
   for (let index = 0; index < solids.length; index++) {
-    const contact = projectileBoxContact(shot, solids[index], start, Math.min(end, first?.time ?? end));
+    const until = Math.min(end, first?.time ?? end);
+    const contact = movingOffsetAt?.(index,start) !== undefined
+      ? movingBoxContact(shot,solids[index],start,until,t=>movingOffsetAt(index,t)!)
+      : projectileBoxContact(shot,solids[index],start,until);
     if (contact !== null && (first === null || contact <= first.time)) {
       first = { kind: "obstacle", index, time: contact };
     }

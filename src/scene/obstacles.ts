@@ -22,7 +22,7 @@ export function createObstacles(
   }
   for (const o of obstacles) {
     if (o.kind === "air") {
-      // Wide reconnaissance quadcopter in a stationary hover. All parts are
+      // Wide reconnaissance quadcopter with a separately animated hover. All parts are
       // sized relative to the original elevated AABB; physics stays unchanged.
       const y = o.baseY ?? 0;
       const w = o.width, d = o.depth, h = o.height;

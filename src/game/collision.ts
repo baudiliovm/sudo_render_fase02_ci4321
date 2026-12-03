@@ -1,4 +1,5 @@
 import { CHASSIS, PROJECTILE, TURRET } from "../config/gameplay";
+import { droneOffset } from "./drone-motion";
 import type { BattlefieldLayout, BattlefieldObstacle, TankPose, Vec3 } from "./types";
 
 export interface Aabb {
@@ -91,7 +92,7 @@ function turretBounds(pose: TankPose): Aabb {
 
 // Cached static colliders; use the same layout for rendering and physics.
 const solidCache = new WeakMap<BattlefieldLayout, readonly Aabb[]>();
-export function getSolidBounds(layout: BattlefieldLayout): readonly Aabb[] {
+function baseSolidBounds(layout: BattlefieldLayout): readonly Aabb[] {
   const previous = solidCache.get(layout);
   if (previous) return previous;
   const bounds = [...getObstacleBounds(layout.obstacles)];
@@ -105,6 +106,19 @@ export function getSolidBounds(layout: BattlefieldLayout): readonly Aabb[] {
   }
   solidCache.set(layout, bounds);
   return bounds;
+}
+
+/** Without a time, return the cached reference boxes. With a time, translate
+ * only drones; the order of colliders is unchanged. */
+export function getSolidBounds(layout: BattlefieldLayout, time?: number): readonly Aabb[] {
+  const base = baseSolidBounds(layout);
+  if (time === undefined || !layout.obstacles.some(o => o.kind === "air")) return base;
+  return base.map((box, index) => {
+    if (layout.obstacles[index]?.kind !== "air") return box;
+    const [x,y,z] = droneOffset(index, layout.seed, time);
+    return { min: [box.min[0]+x,box.min[1]+y,box.min[2]+z],
+      max: [box.max[0]+x,box.max[1]+y,box.max[2]+z] };
+  });
 }
 
 export function blockedAgainst(pose: TankPose, solids: readonly Aabb[]): boolean {
