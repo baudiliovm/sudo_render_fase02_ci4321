@@ -28,6 +28,7 @@ const CONTROL_KEYS = new Set([
   "ArrowDown",
   "Space",
   "KeyR",
+  "KeyC",
   ...POWER_KEYS.keys(),
   ...DIFFICULTY_KEYS.keys(),
 ]);
@@ -36,6 +37,7 @@ export function createKeyboardInput(target: Window) {
   const held = new Set<string>();
   let pendingPower: PowerLevel | undefined;
   let pendingFire = false;
+  let pendingCamera = false;
   let pendingReset = false;
   let pendingDifficulty: Difficulty | undefined;
 
@@ -48,6 +50,10 @@ export function createKeyboardInput(target: Window) {
     )
       return;
     event.preventDefault();
+    if (event.code === "KeyC") {
+      if (!event.repeat) pendingCamera = true;
+      return;
+    }
     if (event.code === "KeyR") {
       if (!event.repeat) pendingReset = true;
       return;
@@ -75,6 +81,7 @@ export function createKeyboardInput(target: Window) {
   };
   const clear = (): void => {
     held.clear();
+    pendingCamera = false;
     pendingPower = undefined;
     pendingFire = false;
     pendingReset = false;
@@ -93,6 +100,8 @@ export function createKeyboardInput(target: Window) {
     read(): AimingInput {
       const powerLevel = pendingPower;
       const fire = pendingFire;
+      const cycleCamera = pendingCamera;
+      pendingCamera = false;
       const reset = pendingReset;
       const difficulty = pendingDifficulty;
       pendingPower = undefined;
@@ -106,6 +115,7 @@ export function createKeyboardInput(target: Window) {
         elevation: Number(held.has("ArrowUp")) - Number(held.has("ArrowDown")),
         powerLevel,
         fire,
+        cycleCamera,
         reset,
         difficulty,
       };

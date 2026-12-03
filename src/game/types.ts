@@ -10,6 +10,8 @@ export interface TankPose {
   elevation: number;
 }
 
+export type CameraMode = "chase" | "top" | "barrel";
+
 export type PowerLevel = 1 | 2 | 3;
 export type Difficulty = "normal" | "hard" | "extreme";
 
@@ -22,6 +24,7 @@ export interface AimingInput {
   fire: boolean;
   reset: boolean;
   difficulty?: Difficulty;
+  cycleCamera?: boolean;
 }
 
 export interface ActiveProjectile {
@@ -33,6 +36,7 @@ export interface ActiveProjectile {
 }
 
 export interface GameState extends TankPose {
+  cameraMode: CameraMode;
   powerLevel: PowerLevel;
   projectile: ActiveProjectile | null;
   hitTargets: boolean[];

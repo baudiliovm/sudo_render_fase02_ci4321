@@ -36,7 +36,10 @@ export function createScene(
     });
   }
   objects.push(...createTank(state, state.powerLevel));
-  objects.push(createProjectile(state, state.projectile));
+  // Hide the loaded sphere in first person so it does not obstruct the sight.
+  // The actual in-flight projectile remains visible.
+  if (state.cameraMode !== "barrel" || state.projectile !== null)
+    objects.push(createProjectile(state, state.projectile));
   objects.push(...createBillboards(eye, bushTexture));
   return objects;
 }

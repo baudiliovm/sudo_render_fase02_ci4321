@@ -3,7 +3,7 @@ import bushUrl from "./assets/bush.png";
 import { createGameState, updateGameState } from "./game/state";
 import { createKeyboardInput } from "./input/keyboard";
 import { createRenderer } from "./rendering/renderer";
-import { getInitialCamera } from "./scene/camera";
+import { getCamera } from "./scene/camera";
 import { createScene } from "./scene/scene";
 import "./styles/main.css";
 import { createHud } from "./ui/hud";
@@ -23,7 +23,7 @@ const viewport = { width: 1, height: 1 };
 let lastTime: number | null = null;
 
 function render(): void {
-  const camera = getInitialCamera(state, canvas.width / canvas.height);
+  const camera = getCamera(state, canvas.width / canvas.height, state.cameraMode);
   const overlay = createHud(atlas, viewport, {
     camera: camera.mode,
     hits: state.hitTargets.filter(Boolean).length,

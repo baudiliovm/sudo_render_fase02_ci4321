@@ -31,6 +31,7 @@ Abre la dirección local que muestra Vite. Para compilar, ejecuta `npm run build
 | `1` / `2` / `3` | Seleccionar el nivel de fuerza |
 | `Espacio` | Disparar cuando la bala está disponible |
 | `R` | Reiniciar la partida |
+| `C` | Alternar cámara de tercera persona, cenital y primera persona |
 | `7` / `8` / `9` | Elegir dificultad Normal, Difícil o Extremo |
 
 El objetivo es acertar a los tres blancos. La cámara inicial sigue al tanque y la interfaz muestra la cámara, los aciertos y la fuerza. La bala vuelve a estar disponible después de tocar un blanco o el suelo. En las dificultades Difícil y Extremo los blancos se desplazan mientras se juega. Los arbustos se orientan hacia la cámara y el tanque y la bala pueden atravesarlos.

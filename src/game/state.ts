@@ -12,6 +12,7 @@ export function createGameState(): GameState {
     bodyYaw: 0,
     turretYaw: 0,
     elevation: AIMING.initialElevation,
+    cameraMode: "chase",
     powerLevel: 1,
     projectile: null,
     hitTargets: TARGETS.map(() => false),
@@ -38,6 +39,11 @@ export function updateGameState(
   }
 
   let changed = false;
+  if (input.cycleCamera) {
+    const modes = ["chase", "top", "barrel"] as const;
+    state.cameraMode = modes[(modes.indexOf(state.cameraMode) + 1) % modes.length];
+    changed = true;
+  }
   if (input.difficulty !== undefined && input.difficulty !== state.difficulty) {
     state.difficulty = input.difficulty;
     state.targetTime = 0;
