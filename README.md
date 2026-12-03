@@ -30,12 +30,12 @@ Abre la dirección local que muestra Vite. Para compilar, ejecuta `npm run build
 | `↑` / `↓` | Cambiar la elevación del cañón |
 | `1` / `2` / `3` | Seleccionar el nivel de fuerza |
 | `Espacio` | Disparar cuando la bala está disponible |
-| `R` | Reiniciar la partida |
+| `R` | Reiniciar la partida manteniendo la dificultad actual |
 | `C` | Alternar cámara de tercera persona, cenital y primera persona |
 | `V` | Cambiar el color del metal del tanque |
 | `7` / `8` / `9` | Elegir dificultad Normal, Difícil o Extremo |
 
-El objetivo es acertar a los tres blancos. La cámara inicial sigue al tanque y la interfaz muestra la cámara, los aciertos y la fuerza. La bala vuelve a estar disponible después de tocar un blanco o el suelo. En las dificultades Difícil y Extremo los blancos se desplazan mientras se juega. Los arbustos se orientan hacia la cámara y el tanque y la bala pueden atravesarlos. Las cajas y muros son sólidos para el chasis; los proyectiles no se bloquean con ellos. Si el centro del tanque sale del terreno, comienza una caída por gravedad y la partida se reinicia al descender 12 unidades.
+El objetivo es acertar a los tres blancos. La cámara inicial sigue al tanque y la interfaz muestra la cámara, los aciertos y la fuerza. La bala vuelve a estar disponible después de tocar un blanco o el suelo. En las dificultades Difícil y Extremo los blancos se desplazan mientras se juega. El campo de batalla ya no usa una disposición fija: al comenzar se genera con una semilla reproducible, ruido interpolado para concentrar vegetación y un muestreo con distancia mínima para evitar solapes incómodos. En Extremo, la semilla cambia con cada reinicio, por lo que se reubican obstáculos, arbustos y bases de los blancos. Los arbustos se orientan hacia la cámara y el tanque y la bala pueden atravesarlos. Las cajas y muros son sólidos para el chasis; los proyectiles no se bloquean con ellos. Si el centro del tanque sale del terreno, comienza una caída por gravedad y la partida se reinicia al descender 12 unidades.
 
 ## Verificación
 
@@ -50,7 +50,7 @@ La prueba simula 30 y 144 FPS para comprobar la física en las tres dificultades
 - Las matrices del tanque se componen en orden chasis → torreta → cañón → boca. El disparo conserva la posición y velocidad iniciales en el mundo.
 - La cámara de tercera persona sigue el chasis, la cenital usa proyección ortográfica y la del cañón toma sus ejes locales. El HUD se dibuja con el atlas de glifos y una segunda proyección ortográfica, sin HTML para los indicadores.
 - El cielo es una esfera texturizada sin iluminación, centrada en la cámara y dibujada sin escritura de profundidad. El terreno usa repetición UV y las superficies 3D usan mipmaps. Las mallas se suben una vez y los modelos de obstáculos se preparan al iniciar.
-- La colisión usa una AABB conservadora del chasis rotado; si una posición candidata se solapa con un obstáculo, se rechaza ese componente del desplazamiento. Los subpasos reducen el riesgo de atravesar objetos con un frame lento. El cañón no forma parte de la caja de colisión y los obstáculos no bloquean las balas.
+- La colisión usa una AABB conservadora del chasis rotado; si una posición candidata se solapa con un obstáculo procedural, se rechaza ese componente del desplazamiento. Los subpasos reducen el riesgo de atravesar objetos con un frame lento. El cañón no forma parte de la caja de colisión y los obstáculos no bloquean las balas.
 - En el borde se comprueba el centro del tanque. Si sale del rectángulo del suelo, conserva su velocidad horizontal y cae con gravedad hasta reiniciar la partida.
 
 ## Video de defensa
@@ -66,3 +66,5 @@ El video de entrega debe mostrar las tres cámaras, el HUD, el cambio de color, 
 - Metal del tanque: `Synth-Metal_13-256x256.png`, del mismo paquete de Screaming Brain Studios (CC0 1.0); adaptado a una textura gris neutral para modular el color.
 - Terreno: `Synth-Ground_08-256x256.png`, [Synthetic Texture Pack de Screaming Brain Studios](https://screamingbrainstudios.itch.io/synthetic-texture-pack), CC0 1.0.
 - Cielo diurno: `skybox-day.png`, [Skyboxes de Kenney](https://kenney.nl/assets/skyboxes), CC0 1.0; reducido a 2048 × 1024 y convertido a JPEG para el proyecto.
+
+- La disposición del campo se genera con una semilla reproducible por dificultad. Para poblar el escenario usamos ruido interpolado en 2D para modular densidades y un muestreo por rechazo con separación mínima, lo que evita distribuciones demasiado arbitrarias y mantiene una zona libre alrededor del punto de inicio y de las líneas de tiro.

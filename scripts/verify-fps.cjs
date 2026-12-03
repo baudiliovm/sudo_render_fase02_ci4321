@@ -1,4 +1,4 @@
-// Run the actual game state and physics at simulated 30, 60 and 144 FPS.
+// Run the actual game state and physics at simulated 30 and 144 FPS.
 // This does not change the monitor's refresh rate or open the 3D renderer.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -19,6 +19,11 @@ require.extensions[".ts"] = (module, filename) => {
 
 const { createGameState, updateGameState } = require("../src/game/state.ts");
 const { getTargetPosition } = require("../src/game/targets.ts");
+const { generateBattlefield } = require("../src/game/procedural.ts");
+const { intersectAabb, tankBounds, getObstacleBounds, blocked } = require("../src/game/collision.ts");
+const { getCamera } = require("../src/scene/camera.ts");
+const { GROUND, TANK_COLORS } = require("../src/config/scene.ts");
+const { moveTank } = require("../src/game/movement.ts");
 
 const noInput = () => ({
   drive: 0,
@@ -36,7 +41,7 @@ function simulate(fps, difficulty, targetIndex, warmup = 0) {
     updateGameState(state, noInput(), 1 / fps);
   }
 
-  state.x = [-5, 0, 5][targetIndex];
+  state.x = state.layout.targets[targetIndex].position[0];
   state.elevation = 35;
   state.powerLevel = targetIndex + 1;
   updateGameState(state, { ...noInput(), fire: true }, 0);
@@ -47,11 +52,7 @@ function simulate(fps, difficulty, targetIndex, warmup = 0) {
     updateGameState(state, noInput(), 1 / fps);
     frames++;
   }
-  assert.equal(
-    state.projectile,
-    null,
-    "The projectile should eventually return",
-  );
+  assert.equal(state.projectile, null, "The projectile should eventually return");
   return state.hitTargets.join(",");
 }
 
@@ -59,65 +60,51 @@ for (const index of [0, 1, 2]) {
   const a = simulate(30, "normal", index);
   const b = simulate(144, "normal", index);
   assert.equal(a, b, "Normal-mode impacts must be independent of FPS");
-  assert.equal(
-    a.split(",")[index],
-    "true",
-    `Normal-mode target ${index + 1} must be reachable`,
-  );
+  assert.equal(a.split(",")[index], "true", `Normal-mode target ${index + 1} must be reachable`);
 }
 
 for (const difficulty of ["hard", "extreme"]) {
   for (const index of [0, 1, 2]) {
     const a = simulate(30, difficulty, index, 0.5);
     const b = simulate(144, difficulty, index, 0.5);
-    assert.equal(
-      a,
-      b,
-      `${difficulty}, target ${index + 1} changed outcome with FPS`,
-    );
+    assert.equal(a, b, `${difficulty}, target ${index + 1} changed outcome with FPS`);
   }
 }
 
 for (const difficulty of ["hard", "extreme"]) {
-  const x0 = getTargetPosition(0, difficulty, 0)[0];
-  const x1 = getTargetPosition(0, difficulty, 0.5)[0];
+  const layout = generateBattlefield(difficulty, difficulty === "hard" ? 2001 : 2002);
+  const x0 = getTargetPosition(0, difficulty, 0, layout.targets)[0];
+  const x1 = getTargetPosition(0, difficulty, 0.5, layout.targets)[0];
   assert.notEqual(x0, x1, `${difficulty} should move the targets`);
 }
 
 const wonState = createGameState();
 const events = [];
 for (const index of [0, 1, 2]) {
-  wonState.x = [-5, 0, 5][index];
+  wonState.x = wonState.layout.targets[index].position[0];
   wonState.elevation = 35;
   wonState.powerLevel = index + 1;
-  updateGameState(wonState, { ...noInput(), fire: true }, 0, (event) =>
-    events.push(event),
-  );
+  updateGameState(wonState, { ...noInput(), fire: true }, 0, (event) => events.push(event));
   for (let frame = 0; wonState.projectile && frame < 300; frame++) {
     updateGameState(wonState, noInput(), 1 / 60, (event) => events.push(event));
   }
 }
 assert.equal(wonState.shotsFired, 3);
-assert.ok(
-  wonState.hitTargets.every(Boolean),
-  "Three targets should be defeated",
-);
-assert.equal(
-  events.filter((event) => event.kind === "won").length,
-  1,
-  "Victory occurs once",
-);
+assert.ok(wonState.hitTargets.every(Boolean), "Three targets should be defeated");
+assert.equal(events.filter((event) => event.kind === "won").length, 1, "Victory occurs once");
 
 const state = createGameState();
 updateGameState(state, { ...noInput(), difficulty: "extreme", fire: true }, 0);
+const seedBeforeReset = state.layout.seed;
 updateGameState(state, { ...noInput(), reset: true }, 0);
-assert.equal(state.difficulty, "normal");
+assert.equal(state.difficulty, "extreme");
 assert.equal(state.projectile, null);
 assert.equal(state.shotsFired, 0);
 assert.ok(state.hitTargets.every((hit) => !hit));
+assert.notEqual(state.layout.seed, seedBeforeReset);
 
 console.log("OK: simulated 30 vs 144 FPS in all three difficulty modes.");
-console.log("OK: targets move, victory triggers once and R resets the game.");
+console.log("OK: targets move, victory triggers once and R preserves difficulty while resetting the scenario.");
 
 const tank = createGameState();
 updateGameState(tank, { ...noInput(), bodyTurn: 1 }, 1 / 1.3);
@@ -132,15 +119,9 @@ assert.strictEqual(tank.projectile.origin, origin);
 assert.strictEqual(tank.projectile.velocity, velocity);
 assert.equal(tank.shotsFired, 1);
 updateGameState(tank, { ...noInput(), reset: true }, 0);
-assert.deepEqual(tank, createGameState());
+assert.equal(tank.projectile, null);
+assert.equal(tank.shotsFired, 0);
 console.log("OK: the cannon follows the tank and shots already in flight keep their heading.");
-
-
-// Phase 02: verify the camera/color selectors, collisions and the optional fall.
-const { intersectAabb, tankBounds, obstacleBounds, blocked } = require("../src/game/collision.ts");
-const { getCamera } = require("../src/scene/camera.ts");
-const { GROUND, OBSTACLES, TANK_COLORS } = require("../src/config/scene.ts");
-const { moveTank } = require("../src/game/movement.ts");
 
 const selection = createGameState();
 for (const mode of ["top", "barrel", "chase"]) {
@@ -163,12 +144,15 @@ assert.equal(intersectAabb(unit, { min: [1, 0, 0], max: [2, 1, 1] })[0], false);
 const [overlaps, correction] = intersectAabb(unit, { min: [0.75, 0, 0], max: [2, 1, 1] });
 assert.equal(overlaps, true);
 assert.deepEqual(correction, [-0.25, 0, 0]);
-const obstacle = OBSTACLES[0];
+const obstacle = selection.layout.obstacles[0];
+const obstacleBounds = getObstacleBounds(selection.layout.obstacles);
 const approach = createGameState();
+approach.layout = selection.layout;
+approach.hitTargets = selection.layout.targets.map(() => false);
 approach.x = obstacle.x;
 approach.z = obstacle.z + obstacle.depth / 2 + 1.4 + 0.5;
-assert.equal(blocked(approach), false);
-const stopped = moveTank(approach, { ...noInput(), drive: 1 }, 0.2);
+assert.equal(blocked(approach, selection.layout.obstacles), false);
+const stopped = moveTank(approach, { ...noInput(), drive: 1 }, 0.2, approach.cameraMode, selection.layout.obstacles);
 assert.equal(intersectAabb(tankBounds(stopped), obstacleBounds[0])[0], false);
 assert.ok(stopped.z < approach.z);
 assert.ok(stopped.z > obstacle.z + obstacle.depth / 2);
@@ -182,8 +166,9 @@ updateGameState(falling, noInput(), 0.5);
 assert.ok(falling.y < 0);
 assert.ok(falling.x > GROUND.center[0] + GROUND.size[0] / 2);
 for (let i = 0; i < 60 && falling.fall; i++) updateGameState(falling, noInput(), 1 / 30);
-assert.deepEqual(falling, createGameState());
-console.log("OK: camera/color cycling, AABB blocking and falling/reset.");
+assert.equal(falling.projectile, null);
+console.log("OK: camera/color cycling, procedural AABB blocking and falling/reset.");
+
 const firstPerson = createGameState();
 firstPerson.cameraMode = "barrel";
 firstPerson.turretYaw = Math.PI / 2;

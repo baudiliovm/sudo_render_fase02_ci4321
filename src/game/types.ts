@@ -15,6 +15,7 @@ export type CameraMode = "chase" | "top" | "barrel";
 
 export type PowerLevel = 1 | 2 | 3;
 export type Difficulty = "normal" | "hard" | "extreme";
+export type ObstacleKind = "crate" | "wall";
 
 export interface AimingInput {
   drive: number;
@@ -37,6 +38,44 @@ export interface ActiveProjectile {
   elapsed: number;
 }
 
+export interface BattlefieldObstacle {
+  x: number;
+  z: number;
+  width: number;
+  depth: number;
+  height: number;
+  kind: ObstacleKind;
+}
+
+export interface BushPlacement {
+  x: number;
+  z: number;
+  width: number;
+}
+
+export interface PropTankPlacement {
+  x: number;
+  z: number;
+  y?: number;
+  bodyYaw: number;
+  turretYaw: number;
+  elevation: number;
+  colorIndex: number;
+}
+
+export interface TargetPlacement {
+  position: Vec3;
+  radius: number;
+}
+
+export interface BattlefieldLayout {
+  seed: number;
+  obstacles: BattlefieldObstacle[];
+  bushes: BushPlacement[];
+  parkedTanks: PropTankPlacement[];
+  targets: TargetPlacement[];
+}
+
 export interface GameState extends TankPose {
   cameraMode: CameraMode;
   colorIndex: number;
@@ -47,6 +86,7 @@ export interface GameState extends TankPose {
   shotsFired: number;
   difficulty: Difficulty;
   targetTime: number;
+  layout: BattlefieldLayout;
 }
 
 export type GameEvent =
@@ -54,5 +94,5 @@ export type GameEvent =
   | { kind: "hit"; index: number; hits: number; total: number }
   | { kind: "ground" }
   | { kind: "won"; shots: number }
-  | { kind: "reset" }
-  | { kind: "difficulty"; difficulty: Difficulty };
+  | { kind: "reset"; seed: number }
+  | { kind: "difficulty"; difficulty: Difficulty; seed: number };

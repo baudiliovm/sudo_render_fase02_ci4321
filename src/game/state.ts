@@ -1,11 +1,13 @@
 import { AIMING, PROJECTILE } from "../config/gameplay";
-import { GROUND, TANK_COLORS, TARGETS } from "../config/scene";
+import { GROUND, TANK_COLORS } from "../config/scene";
 import { moveTank } from "./movement";
 import { firstImpact, launchProjectile } from "./physics";
+import { generateBattlefield, nextBattlefieldSeed } from "./procedural";
 import { getTargetPosition } from "./targets";
-import type { AimingInput, GameEvent, GameState } from "./types";
+import type { AimingInput, Difficulty, GameEvent, GameState } from "./types";
 
-export function createGameState(): GameState {
+function freshState(difficulty: Difficulty, seed: number): GameState {
+  const layout = generateBattlefield(difficulty, seed);
   return {
     x: 0,
     z: 0,
@@ -18,15 +20,24 @@ export function createGameState(): GameState {
     colorIndex: 0,
     powerLevel: 1,
     projectile: null,
-    hitTargets: TARGETS.map(() => false),
+    hitTargets: layout.targets.map(() => false),
     shotsFired: 0,
-    difficulty: "normal",
+    difficulty,
     targetTime: 0,
+    layout,
   };
 }
 
+export function createGameState(
+  difficulty: Difficulty = "normal",
+  seed = nextBattlefieldSeed(0, difficulty),
+): GameState {
+  return freshState(difficulty, seed);
+}
+
 export function resetGameState(state: GameState): void {
-  Object.assign(state, createGameState());
+  const seed = nextBattlefieldSeed(state.layout.seed, state.difficulty);
+  Object.assign(state, freshState(state.difficulty, seed));
 }
 
 export function updateGameState(
@@ -37,7 +48,7 @@ export function updateGameState(
 ): boolean {
   if (input.reset) {
     resetGameState(state);
-    onEvent?.({ kind: "reset" });
+    onEvent?.({ kind: "reset", seed: state.layout.seed });
     return true;
   }
 
@@ -54,7 +65,18 @@ export function updateGameState(
   if (input.difficulty !== undefined && input.difficulty !== state.difficulty) {
     state.difficulty = input.difficulty;
     state.targetTime = 0;
-    onEvent?.({ kind: "difficulty", difficulty: state.difficulty });
+    state.layout = generateBattlefield(
+      state.difficulty,
+      nextBattlefieldSeed(state.layout.seed, state.difficulty),
+    );
+    state.hitTargets = state.layout.targets.map(() => false);
+    state.projectile = null;
+    state.shotsFired = 0;
+    onEvent?.({
+      kind: "difficulty",
+      difficulty: state.difficulty,
+      seed: state.layout.seed,
+    });
     changed = true;
   }
   if (input.powerLevel !== undefined && input.powerLevel !== state.powerLevel) {
@@ -69,12 +91,18 @@ export function updateGameState(
     state.y = -0.5 * PROJECTILE.gravity * state.fall.elapsed ** 2;
     if (state.y < -12) {
       resetGameState(state);
-      onEvent?.({ kind: "reset" });
+      onEvent?.({ kind: "reset", seed: state.layout.seed });
       return true;
     }
     changed = true;
   } else {
-    const nextPose = moveTank(state, input, dt, state.cameraMode);
+    const nextPose = moveTank(
+      state,
+      input,
+      dt,
+      state.cameraMode,
+      state.layout.obstacles,
+    );
     if (
       nextPose.x !== state.x ||
       nextPose.z !== state.z ||
@@ -85,10 +113,20 @@ export function updateGameState(
       Object.assign(state, nextPose);
       changed = true;
     }
-    if (Math.abs(state.x - GROUND.center[0]) > GROUND.size[0] / 2 ||
-        Math.abs(state.z - GROUND.center[2]) > GROUND.size[2] / 2) {
+    if (
+      Math.abs(state.x - GROUND.center[0]) > GROUND.size[0] / 2 ||
+      Math.abs(state.z - GROUND.center[2]) > GROUND.size[2] / 2
+    ) {
+      const heading =
+        state.cameraMode === "barrel"
+          ? state.bodyYaw + state.turretYaw
+          : state.bodyYaw;
       const speed = input.drive * AIMING.movementSpeed;
-      state.fall = { elapsed: 0, vx: -Math.sin(state.bodyYaw) * speed, vz: -Math.cos(state.bodyYaw) * speed };
+      state.fall = {
+        elapsed: 0,
+        vx: -Math.sin(heading) * speed,
+        vz: -Math.cos(heading) * speed,
+      };
       changed = true;
     }
   }
@@ -111,13 +149,14 @@ export function updateGameState(
       shot,
       shot.elapsed,
       end,
-      TARGETS,
+      state.layout.targets,
       state.hitTargets,
       (index, shotTime) =>
         getTargetPosition(
           index,
           state.difficulty,
           state.targetTime + (shotTime - shot.elapsed),
+          state.layout.targets,
         ),
     );
     if (impact !== null) {
@@ -128,9 +167,9 @@ export function updateGameState(
           kind: "hit",
           index: impact.index,
           hits,
-          total: TARGETS.length,
+          total: state.layout.targets.length,
         });
-        if (hits === TARGETS.length)
+        if (hits === state.layout.targets.length)
           onEvent?.({ kind: "won", shots: state.shotsFired });
       } else {
         onEvent?.({ kind: "ground" });

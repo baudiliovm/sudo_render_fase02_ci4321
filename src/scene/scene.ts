@@ -1,9 +1,10 @@
 import { mat3, mat4, type ReadonlyVec3 } from "gl-matrix";
-import { COLORS, GROUND, TARGETS } from "../config/scene";
+import { COLORS, GROUND } from "../config/scene";
 import { getTargetPosition } from "../game/targets";
 import type { GameState, Vec3 } from "../game/types";
 import type { SceneObject } from "../rendering/types";
 import { createBillboards } from "./billboards";
+import { createObstacles } from "./obstacles";
 import { createProjectile } from "./projectile";
 import { createTank } from "./turret";
 
@@ -17,8 +18,8 @@ export interface SceneTextures {
   terrain: WebGLTexture;
   sky: WebGLTexture;
   metal: WebGLTexture;
+  wood: WebGLTexture;
   stone: WebGLTexture;
-  obstacles: readonly SceneObject[];
 }
 
 export function createScene(
@@ -44,28 +45,36 @@ export function createScene(
     },
     {
       mesh: "box",
-      model: transform([GROUND.center[0], -1.51, GROUND.center[2]], [GROUND.size[0], 3, GROUND.size[2]]),
+      model: transform(
+        [GROUND.center[0], -1.51, GROUND.center[2]],
+        [GROUND.size[0], 3, GROUND.size[2]],
+      ),
       color: [0.53, 0.43, 0.32],
       texture: textures.stone,
     },
   ];
-  for (const [index, target] of TARGETS.entries()) {
+  for (const [index, target] of state.layout.targets.entries()) {
     if (state.hitTargets[index]) continue;
     objects.push({
       mesh: "sphere",
       model: transform(
-        getTargetPosition(index, state.difficulty, state.targetTime),
+        getTargetPosition(
+          index,
+          state.difficulty,
+          state.targetTime,
+          state.layout.targets,
+        ),
         [target.radius, target.radius, target.radius],
       ),
       color: COLORS.target,
     });
   }
-  objects.push(...textures.obstacles);
+  objects.push(...createObstacles(textures.wood, textures.stone, state.layout.obstacles));
   objects.push(...createTank(state, state.powerLevel, state.colorIndex, textures.metal));
   // Hide the loaded sphere in first person so it does not obstruct the sight.
   // The actual in-flight projectile remains visible.
   if (state.cameraMode !== "barrel" || state.projectile !== null)
     objects.push(createProjectile(state, state.projectile));
-  objects.push(...createBillboards(eye, textures.bush));
+  objects.push(...createBillboards(eye, textures.bush, state.layout.bushes));
   return objects;
 }

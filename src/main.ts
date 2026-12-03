@@ -10,7 +10,6 @@ import { createKeyboardInput } from "./input/keyboard";
 import { createRenderer } from "./rendering/renderer";
 import { getCamera } from "./scene/camera";
 import { createScene } from "./scene/scene";
-import { createObstacles } from "./scene/obstacles";
 import "./styles/main.css";
 import { createHud } from "./ui/hud";
 
@@ -28,7 +27,7 @@ const [atlas, bushTexture, terrain, sky, metal, wood, stone] = await Promise.all
   renderer.loadTexture(woodUrl, "linear", false, true),
   renderer.loadTexture(stoneUrl, "linear", false, true),
 ]);
-const textures = { bush: bushTexture, terrain, sky, metal, stone, obstacles: createObstacles(wood, stone) };
+const textures = { bush: bushTexture, terrain, sky, metal, wood, stone };
 const state = createGameState();
 const keyboard = createKeyboardInput(window);
 const viewport = { width: 1, height: 1 };

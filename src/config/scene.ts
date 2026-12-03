@@ -16,6 +16,8 @@ export const COLORS = {
   powerOff: [0.035, 0.19, 0.08],
   powerOn: [0.45, 1, 0.28],
   projectile: [0.015, 0.015, 0.02],
+  enemyMarker: [0.83, 0.34, 0.28],
+  allyMarker: [0.39, 0.72, 0.46],
 } satisfies Record<string, Color>;
 
 // Neutral metal is modulated by these material colors in FixedFunction.
@@ -26,17 +28,10 @@ export const TANK_COLORS = [
   [0.68, 0.70, 0.72], // steel
 ] as const satisfies readonly Color[];
 
-// Positions and sizes are shared by rendering and collision detection.
-export const OBSTACLES = [
-  { x: -10, z: -9, width: 3.2, depth: 3.2, height: 3.2, kind: "crate" },
-  { x: 11, z: -14, width: 3.4, depth: 3.4, height: 3.4, kind: "crate" },
-  { x: -15, z: -24, width: 7, depth: 1.5, height: 2.5, kind: "wall" },
-  { x: 14, z: -32, width: 1.5, depth: 7, height: 2.5, kind: "wall" },
-  { x: -10, z: -40, width: 3, depth: 3, height: 3, kind: "crate" },
-  { x: 13, z: -48, width: 6, depth: 1.5, height: 2.5, kind: "wall" },
-] as const;
+export const ALLY_TANK_COLORS = [0, 1] as const;
+export const ENEMY_TANK_COLORS = [2, 3] as const;
 
-export const TARGETS = [
+export const TARGET_BASES = [
   { position: [-5, 4.983, -11.837], radius: 1.3 },
   { position: [0, 6.595, -22.895], radius: 1.3 },
   { position: [5, 8.623, -38.05], radius: 1.3 },

@@ -1,0 +1,212 @@
+import { GROUND, TARGET_BASES } from "../config/scene";
+import type {
+  BattlefieldLayout,
+  BattlefieldObstacle,
+  BushPlacement,
+  Difficulty,
+  PropTankPlacement,
+  TargetPlacement,
+} from "./types";
+
+function mulberry32(seed: number): () => number {
+  let t = seed >>> 0;
+  return () => {
+    t += 0x6d2b79f5;
+    let x = Math.imul(t ^ (t >>> 15), 1 | t);
+    x ^= x + Math.imul(x ^ (x >>> 7), 61 | x);
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+function smoothstep(t: number): number {
+  return t * t * (3 - 2 * t);
+}
+
+function hash(ix: number, iz: number, seed: number): number {
+  let x = ix * 374761393 + iz * 668265263 + seed * 69069;
+  x = (x ^ (x >>> 13)) >>> 0;
+  x = Math.imul(x, 1274126177) >>> 0;
+  return ((x ^ (x >>> 16)) >>> 0) / 4294967295;
+}
+
+function valueNoise(x: number, z: number, seed: number): number {
+  const x0 = Math.floor(x);
+  const z0 = Math.floor(z);
+  const tx = smoothstep(x - x0);
+  const tz = smoothstep(z - z0);
+  const a = hash(x0, z0, seed);
+  const b = hash(x0 + 1, z0, seed);
+  const c = hash(x0, z0 + 1, seed);
+  const d = hash(x0 + 1, z0 + 1, seed);
+  return lerp(lerp(a, b, tx), lerp(c, d, tx), tz);
+}
+
+function distance2(ax: number, az: number, bx: number, bz: number): number {
+  const dx = ax - bx;
+  const dz = az - bz;
+  return dx * dx + dz * dz;
+}
+
+function insideRect(
+  x: number,
+  z: number,
+  width: number,
+  depth: number,
+  other: BattlefieldObstacle,
+  padding = 0,
+): boolean {
+  return (
+    Math.abs(x - other.x) < (width + other.width) / 2 + padding &&
+    Math.abs(z - other.z) < (depth + other.depth) / 2 + padding
+  );
+}
+
+function randomIn(rng: () => number, min: number, max: number): number {
+  return min + (max - min) * rng();
+}
+
+function generateTargets(difficulty: Difficulty, seed: number): TargetPlacement[] {
+  if (difficulty !== "extreme") return TARGET_BASES.map((target) => ({ ...target }));
+  const rng = mulberry32(seed ^ 0xa51c9e33);
+  return TARGET_BASES.map((target, index) => {
+    const [x, y, z] = target.position;
+    const lane = index === 0 ? 3.4 : index === 1 ? 2.8 : 2.3;
+    const depth = index === 0 ? 1.2 : index === 1 ? 1.7 : 2.1;
+    return {
+      radius: target.radius,
+      position: [
+        x + randomIn(rng, -lane, lane),
+        y,
+        z + randomIn(rng, -depth, depth),
+      ],
+    };
+  });
+}
+
+function generateObstacles(
+  difficulty: Difficulty,
+  seed: number,
+  targets: readonly TargetPlacement[],
+): BattlefieldObstacle[] {
+  const rng = mulberry32(seed ^ 0x73e2a551);
+  const count = difficulty === "normal" ? 6 : difficulty === "hard" ? 8 : 10;
+  const halfWidth = GROUND.size[0] / 2 - 6;
+  const halfDepth = GROUND.size[2] / 2 - 8;
+  const obstacles: BattlefieldObstacle[] = [];
+  let attempts = 0;
+  while (obstacles.length < count && attempts < 1200) {
+    attempts++;
+    const x = randomIn(rng, GROUND.center[0] - halfWidth, GROUND.center[0] + halfWidth);
+    const z = randomIn(rng, GROUND.center[2] - halfDepth, GROUND.center[2] + halfDepth);
+    const density = valueNoise((x + 100) * 0.12, (z + 100) * 0.12, seed ^ 0x19a4);
+    if (density < 0.42) continue;
+
+    const wall = density > 0.72 || rng() > 0.58;
+    const horizontal = rng() > 0.5;
+    const obstacle: BattlefieldObstacle = wall
+      ? {
+          x,
+          z,
+          width: horizontal ? randomIn(rng, 5.8, 7.4) : 1.5,
+          depth: horizontal ? 1.5 : randomIn(rng, 5.8, 7.4),
+          height: 2.5,
+          kind: "wall",
+        }
+      : {
+          x,
+          z,
+          width: randomIn(rng, 2.7, 3.4),
+          depth: randomIn(rng, 2.7, 3.4),
+          height: randomIn(rng, 2.7, 3.5),
+          kind: "crate",
+        };
+
+    if (distance2(x, z, 0, 0) < 9.5 ** 2) continue;
+    if (targets.some((target) => distance2(x, z, target.position[0], target.position[2]) < 5.4 ** 2)) continue;
+    if (
+      obstacles.some((other) =>
+        insideRect(x, z, obstacle.width, obstacle.depth, other, 1.9),
+      )
+    )
+      continue;
+
+    obstacles.push(obstacle);
+  }
+  return obstacles;
+}
+
+function generateBushes(
+  difficulty: Difficulty,
+  seed: number,
+  obstacles: readonly BattlefieldObstacle[],
+  targets: readonly TargetPlacement[],
+): BushPlacement[] {
+  const rng = mulberry32(seed ^ 0x91826f51);
+  const desired = difficulty === "normal" ? 12 : difficulty === "hard" ? 16 : 20;
+  const bushes: BushPlacement[] = [];
+  const halfWidth = GROUND.size[0] / 2 - 3;
+  const halfDepth = GROUND.size[2] / 2 - 4;
+  let attempts = 0;
+  while (bushes.length < desired && attempts < 1600) {
+    attempts++;
+    const x = randomIn(rng, GROUND.center[0] - halfWidth, GROUND.center[0] + halfWidth);
+    const z = randomIn(rng, GROUND.center[2] - halfDepth, GROUND.center[2] + halfDepth);
+    const density = valueNoise((x + 200) * 0.14, (z + 200) * 0.14, seed ^ 0x4219c1);
+    if (density < 0.48) continue;
+    if (distance2(x, z, 0, 0) < 7.5 ** 2) continue;
+    if (targets.some((target) => distance2(x, z, target.position[0], target.position[2]) < 3.7 ** 2)) continue;
+    const width = randomIn(rng, 2.4, 4.6);
+    if (obstacles.some((obstacle) => insideRect(x, z, width, width * 0.8, obstacle, 1.2))) continue;
+    if (bushes.some((other) => distance2(x, z, other.x, other.z) < ((width + other.width) * 0.55) ** 2)) continue;
+    bushes.push({ x, z, width });
+  }
+  return bushes;
+}
+
+function generateParkedTanks(seed: number): PropTankPlacement[] {
+  const rng = mulberry32(seed ^ 0x2fa01d7);
+  const leftZ = [-14, -28, -43];
+  const rightZ = [-19, -35, -50];
+  const parked: PropTankPlacement[] = [];
+  for (const z of leftZ) {
+    parked.push({
+      x: randomIn(rng, -25, -19),
+      z,
+      bodyYaw: Math.PI / 2 + randomIn(rng, -0.18, 0.18),
+      turretYaw: randomIn(rng, -0.2, 0.2),
+      elevation: randomIn(rng, 5, 22),
+      colorIndex: rng() > 0.5 ? 0 : 1,
+    });
+  }
+  for (const z of rightZ) {
+    parked.push({
+      x: randomIn(rng, 19, 25),
+      z,
+      bodyYaw: -Math.PI / 2 + randomIn(rng, -0.18, 0.18),
+      turretYaw: randomIn(rng, -0.2, 0.2),
+      elevation: randomIn(rng, 5, 22),
+      colorIndex: rng() > 0.5 ? 2 : 3,
+    });
+  }
+  return parked;
+}
+
+export function nextBattlefieldSeed(previousSeed: number, difficulty: Difficulty): number {
+  const base = difficulty === "normal" ? 1001 : difficulty === "hard" ? 2001 : previousSeed + 1;
+  return difficulty === "extreme" ? base : previousSeed === 0 ? base : previousSeed;
+}
+
+export function generateBattlefield(
+  difficulty: Difficulty,
+  seed: number,
+): BattlefieldLayout {
+  const targets = generateTargets(difficulty, seed);
+  const obstacles = generateObstacles(difficulty, seed, targets);
+  const bushes = generateBushes(difficulty, seed, obstacles, targets);
+  const parkedTanks = generateParkedTanks(seed);
+  return { seed, obstacles, bushes, parkedTanks, targets };
+}

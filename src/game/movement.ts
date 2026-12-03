@@ -1,6 +1,6 @@
 import { AIMING } from "../config/gameplay";
 import { blocked } from "./collision";
-import type { AimingInput, CameraMode, TankPose } from "./types";
+import type { AimingInput, BattlefieldObstacle, CameraMode, TankPose } from "./types";
 
 function angleWrap(angle: number): number {
   const tau = Math.PI * 2;
@@ -13,6 +13,7 @@ function moveBarrelCameraTank(
   pose: TankPose,
   input: AimingInput,
   dt: number,
+  obstacles: readonly BattlefieldObstacle[],
 ): TankPose {
   const next: TankPose = {
     x: pose.x,
@@ -30,7 +31,7 @@ function moveBarrelCameraTank(
     const bodyTurn = input.bodyTurn * AIMING.bodyTurnSpeed * h;
     if (bodyTurn !== 0) {
       const turnedBody = next.bodyYaw + bodyTurn;
-      if (!blocked({ ...next, bodyYaw: turnedBody })) next.bodyYaw = turnedBody;
+      if (!blocked({ ...next, bodyYaw: turnedBody }, obstacles)) next.bodyYaw = turnedBody;
     }
 
     if (input.drive !== 0) {
@@ -39,7 +40,7 @@ function moveBarrelCameraTank(
       const maxAlign = AIMING.bodyTurnSpeed * 1.5 * h;
       const align = Math.max(-maxAlign, Math.min(maxAlign, delta));
       const candidateBody = next.bodyYaw + align;
-      if (!blocked({ ...next, bodyYaw: candidateBody })) {
+      if (!blocked({ ...next, bodyYaw: candidateBody }, obstacles)) {
         const preservedAim = next.bodyYaw + next.turretYaw;
         next.bodyYaw = candidateBody;
         next.turretYaw = preservedAim - next.bodyYaw;
@@ -49,8 +50,8 @@ function moveBarrelCameraTank(
       const distance = input.drive * AIMING.movementSpeed * h;
       const x = next.x - Math.sin(heading) * distance;
       const z = next.z - Math.cos(heading) * distance;
-      if (!blocked({ ...next, x })) next.x = x;
-      if (!blocked({ ...next, z })) next.z = z;
+      if (!blocked({ ...next, x }, obstacles)) next.x = x;
+      if (!blocked({ ...next, z }, obstacles)) next.z = z;
     }
   }
 
@@ -71,6 +72,7 @@ function moveDefaultTank(
   pose: TankPose,
   input: AimingInput,
   dt: number,
+  obstacles: readonly BattlefieldObstacle[],
 ): TankPose {
   const next: TankPose = {
     x: pose.x,
@@ -86,14 +88,14 @@ function moveDefaultTank(
   for (let i = 0; i < steps; i++) {
     const yaw = next.bodyYaw + input.bodyTurn * AIMING.bodyTurnSpeed * h;
     const heading = (next.bodyYaw + yaw) / 2;
-    if (!blocked({ ...next, bodyYaw: yaw })) next.bodyYaw = yaw;
+    if (!blocked({ ...next, bodyYaw: yaw }, obstacles)) next.bodyYaw = yaw;
     const distance = input.drive * AIMING.movementSpeed * h;
     const direction = next.bodyYaw === yaw ? heading : next.bodyYaw;
     const x = next.x - Math.sin(direction) * distance;
     const z = next.z - Math.cos(direction) * distance;
     // Test each axis independently to allow sliding along obstacle edges.
-    if (!blocked({ ...next, x })) next.x = x;
-    if (!blocked({ ...next, z })) next.z = z;
+    if (!blocked({ ...next, x }, obstacles)) next.x = x;
+    if (!blocked({ ...next, z }, obstacles)) next.z = z;
   }
   return {
     ...next,
@@ -113,7 +115,9 @@ export function moveTank(
   input: AimingInput,
   dt: number,
   cameraMode?: CameraMode,
+  obstacles: readonly BattlefieldObstacle[] = [],
 ): TankPose {
-  if (cameraMode === "barrel") return moveBarrelCameraTank(pose, input, dt);
-  return moveDefaultTank(pose, input, dt);
+  if (cameraMode === "barrel")
+    return moveBarrelCameraTank(pose, input, dt, obstacles);
+  return moveDefaultTank(pose, input, dt, obstacles);
 }
