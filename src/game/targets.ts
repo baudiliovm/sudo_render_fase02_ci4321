@@ -15,6 +15,11 @@ function unit(seed: number, index: number, step: number, channel: number): numbe
 }
 
 const SLOT = 3.4;
+
+function boundary(seed: number, index: number, step: number): number {
+  return step === 0 ? 0 : step * SLOT + (unit(seed, index, step, 3) - 0.5) * 1.3;
+}
+
 function waypoint(seed: number, index: number, step: number): readonly [number, number] {
   if (step < 0) return [0, 0];
   const [dx, dz] = targetMotionEnvelope("extreme");
@@ -38,12 +43,28 @@ export function getTargetPosition(
     const direction = index % 2 === 0 ? 1 : -1;
     return [x + direction * 2.25 * Math.sin(1.45 * (1 + index * 0.12) * t), y, z];
   }
-  // Each slot starts where the previous one ended. Move with smooth easing,
-  // then wait. Duration varies independently of the rendering frame rate.
-  const step = Math.floor(t / SLOT);
-  const duration = 0.95 + 1.45 * unit(seed,index,step,2);
-  const u = Math.min(1, (t - step * SLOT) / duration);
-  const eased = u * u * (3 - 2 * u);
-  const a = waypoint(seed,index,step-1), b = waypoint(seed,index,step);
-  return [x + a[0] + (b[0]-a[0])*eased, y, z + a[1] + (b[1]-a[1])*eased];
+  // Jitter the segment boundaries without accumulating time or state.
+  let step = Math.floor(t / SLOT);
+  if (t < boundary(seed, index, step)) step--;
+  else if (t >= boundary(seed, index, step + 1)) step++;
+  const start = boundary(seed, index, step);
+  const duration = boundary(seed, index, step + 1) - start;
+  const local = t - start;
+
+  // Most segments never stop. Rare short holds occur inside a segment,
+  // rather than predictably at its end. Position stays continuous.
+  const pause = unit(seed, index, step, 4) < 0.22
+    ? 0.10 + 0.10 * unit(seed, index, step, 5) : 0;
+  const movingDuration = duration - pause;
+  const pauseAt = movingDuration * (0.25 + 0.5 * unit(seed, index, step, 6));
+  const movingTime = local - Math.max(0, Math.min(pause, local - pauseAt));
+  const u = Math.max(0, Math.min(1, movingTime / movingDuration));
+
+  // A monotone time warp: varying speed, no mandatory zero-speed endpoints.
+  // At the next waypoint the direction can reverse abruptly.
+  const amplitude = 0.60 + 0.30 * unit(seed, index, step, 7);
+  const phase = 2 * Math.PI * unit(seed, index, step, 8);
+  const progress = u + amplitude * (Math.sin(2 * Math.PI * u + phase) - Math.sin(phase)) / (2 * Math.PI);
+  const a = waypoint(seed, index, step - 1), b = waypoint(seed, index, step);
+  return [x + (b[0]-a[0])*progress + a[0], y, z + (b[1]-a[1])*progress + a[1]];
 }

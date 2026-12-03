@@ -78,4 +78,4 @@ Para medir durante movimiento continuo, abrir `/?perf=1` y observar los mensajes
 
 ## Niveles ampliados
 
-Normal conserva los blancos originales. Difícil hereda la oscilación lateral del antiguo Extremo, con posiciones iniciales más separadas y un escenario nuevo al reiniciar. Extremo utiliza puntos de paso reproducibles por semilla, con desplazamiento horizontal en X y Z, aceleración y frenado mediante smoothstep, velocidad variable y pausas entre trayectos. El mismo cálculo temporal se utiliza al dibujar los objetivos y al detectar impactos. `R` mantiene el nivel seleccionado.
+Normal conserva los blancos originales. Difícil hereda la oscilación lateral del antiguo Extremo, con posiciones iniciales más separadas y un escenario nuevo al reiniciar. Extremo utiliza puntos de paso reproducibles por semilla, con desplazamiento horizontal en X y Z, velocidad variable mediante una deformación temporal monótona, cambios de dirección y pausas ocasionales de 0,10 a 0,20 segundos dentro de los trayectos. El mismo cálculo temporal se utiliza al dibujar los objetivos y al detectar impactos. `R` mantiene el nivel seleccionado.
