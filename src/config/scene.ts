@@ -26,6 +26,16 @@ export const TANK_COLORS = [
   [0.68, 0.70, 0.72], // steel
 ] as const satisfies readonly Color[];
 
+// Positions and sizes are shared by rendering and collision detection.
+export const OBSTACLES = [
+  { x: -10, z: -9, width: 3.2, depth: 3.2, height: 3.2, kind: "crate" },
+  { x: 11, z: -14, width: 3.4, depth: 3.4, height: 3.4, kind: "crate" },
+  { x: -15, z: -24, width: 7, depth: 1.5, height: 2.5, kind: "wall" },
+  { x: 14, z: -32, width: 1.5, depth: 7, height: 2.5, kind: "wall" },
+  { x: -10, z: -40, width: 3, depth: 3, height: 3, kind: "crate" },
+  { x: 13, z: -48, width: 6, depth: 1.5, height: 2.5, kind: "wall" },
+] as const;
+
 export const TARGETS = [
   { position: [-5, 4.983, -11.837], radius: 1.3 },
   { position: [0, 6.595, -22.895], radius: 1.3 },

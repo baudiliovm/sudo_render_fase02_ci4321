@@ -5,6 +5,7 @@ import type { GameState, Vec3 } from "../game/types";
 import type { SceneObject } from "../rendering/types";
 import { createBillboards } from "./billboards";
 import { createProjectile } from "./projectile";
+import { createObstacles } from "./obstacles";
 import { createTank } from "./turret";
 
 export function transform(position: ReadonlyVec3, scale: ReadonlyVec3): mat4 {
@@ -17,6 +18,8 @@ export interface SceneTextures {
   terrain: WebGLTexture;
   sky: WebGLTexture;
   metal: WebGLTexture;
+  wood: WebGLTexture;
+  stone: WebGLTexture;
 }
 
 export function createScene(
@@ -52,6 +55,7 @@ export function createScene(
       color: COLORS.target,
     });
   }
+  objects.push(...createObstacles(textures.wood, textures.stone));
   objects.push(...createTank(state, state.powerLevel, state.colorIndex, textures.metal));
   // Hide the loaded sphere in first person so it does not obstruct the sight.
   // The actual in-flight projectile remains visible.

@@ -3,6 +3,8 @@ import bushUrl from "./assets/bush.png";
 import terrainUrl from "./assets/textures/terrain.png";
 import skyUrl from "./assets/textures/sky-day.jpg";
 import metalUrl from "./assets/textures/metal-neutral.png";
+import woodUrl from "./assets/textures/wood.png";
+import stoneUrl from "./assets/textures/stone.png";
 import { createGameState, updateGameState } from "./game/state";
 import { createKeyboardInput } from "./input/keyboard";
 import { createRenderer } from "./rendering/renderer";
@@ -16,12 +18,14 @@ if (!stage) throw new Error("Canvas element not found.");
 const canvas = stage;
 
 const renderer = createRenderer(canvas);
-const [atlas, bushTexture, terrain, sky, metal] = await Promise.all([
+const [atlas, bushTexture, terrain, sky, metal, wood, stone] = await Promise.all([
   renderer.loadTexture(atlasUrl, "nearest"),
   renderer.loadTexture(bushUrl, "nearest"),
   renderer.loadTexture(terrainUrl, "linear", true, true),
   renderer.loadTexture(skyUrl, "linear", false, true),
   renderer.loadTexture(metalUrl, "linear", false, true),
+  renderer.loadTexture(woodUrl, "linear", false, true),
+  renderer.loadTexture(stoneUrl, "linear", false, true),
 ]);
 const state = createGameState();
 const keyboard = createKeyboardInput(window);
@@ -36,7 +40,7 @@ function render(): void {
     targetCount: state.hitTargets.length,
     power: state.powerLevel,
   });
-  renderer.render(createScene(state, camera.eye, { bush: bushTexture, terrain, sky, metal }), camera, overlay);
+  renderer.render(createScene(state, camera.eye, { bush: bushTexture, terrain, sky, metal, wood, stone }), camera, overlay);
 }
 
 function resize(): void {
