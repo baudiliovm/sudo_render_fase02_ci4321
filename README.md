@@ -49,3 +49,5 @@ La prueba simula 30 y 144 FPS para comprobar la física en las tres dificultades
 - FixedFunction 1.2 y sus shaders provienen del [laboratorio de Jorge Palacios](https://github.com/jorge-codes/computer-graphics-usb/tree/main/ci4321-computer-graphics-i/lab/ff/v1.2).
 - El sprite del arbusto proviene de los recursos de prueba del [laboratorio de texturas](https://github.com/jorge-codes/computer-graphics-usb/blob/main/ci4321-computer-graphics-i/lab/06_texture_webgl/src/textures/bush.png).
 - El atlas de glifos y los iconos del HUD son recursos del proyecto.
+- Terreno: `Synth-Ground_08-256x256.png`, [Synthetic Texture Pack de Screaming Brain Studios](https://screamingbrainstudios.itch.io/synthetic-texture-pack), CC0 1.0.
+- Cielo diurno: `skybox-day.png`, [Skyboxes de Kenney](https://kenney.nl/assets/skyboxes), CC0 1.0; reducido a 2048 × 1024 y convertido a JPEG para el proyecto.

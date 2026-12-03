@@ -9,6 +9,7 @@ export interface SceneObject {
   color: Color;
   unlit?: boolean;
   transparent?: boolean;
+  sky?: boolean;
   texture?: WebGLTexture;
   textureMatrix?: ReadonlyMat3;
 }

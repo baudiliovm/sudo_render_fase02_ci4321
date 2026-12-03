@@ -1,4 +1,4 @@
-import { mat4, type ReadonlyVec3 } from "gl-matrix";
+import { mat3, mat4, type ReadonlyVec3 } from "gl-matrix";
 import { COLORS, GROUND, TARGETS } from "../config/scene";
 import { getTargetPosition } from "../game/targets";
 import type { GameState, Vec3 } from "../game/types";
@@ -12,16 +12,32 @@ export function transform(position: ReadonlyVec3, scale: ReadonlyVec3): mat4 {
   return mat4.scale(model, model, scale);
 }
 
+export interface SceneTextures {
+  bush: WebGLTexture;
+  terrain: WebGLTexture;
+  sky: WebGLTexture;
+}
+
 export function createScene(
   state: GameState,
   eye: Vec3,
-  bushTexture: WebGLTexture,
+  textures: SceneTextures,
 ): SceneObject[] {
   const objects: SceneObject[] = [
     {
+      mesh: "sphere",
+      model: transform(eye, [150, 150, 150]),
+      color: [1, 1, 1],
+      texture: textures.sky,
+      unlit: true,
+      sky: true,
+    },
+    {
       mesh: "plane",
       model: transform(GROUND.center, GROUND.size),
-      color: COLORS.ground,
+      color: [0.93, 0.91, 0.82],
+      texture: textures.terrain,
+      textureMatrix: mat3.fromScaling(mat3.create(), [20, 30]),
     },
   ];
   for (const [index, target] of TARGETS.entries()) {
@@ -40,6 +56,6 @@ export function createScene(
   // The actual in-flight projectile remains visible.
   if (state.cameraMode !== "barrel" || state.projectile !== null)
     objects.push(createProjectile(state, state.projectile));
-  objects.push(...createBillboards(eye, bushTexture));
+  objects.push(...createBillboards(eye, textures.bush));
   return objects;
 }

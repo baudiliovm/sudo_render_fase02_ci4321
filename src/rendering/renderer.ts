@@ -106,7 +106,7 @@ export function createRenderer(canvas: HTMLCanvasElement) {
       }
       gl.viewport(0, 0, width, height);
     },
-    async loadTexture(url: string, filter: "linear" | "nearest" = "linear") {
+    async loadTexture(url: string, filter: "linear" | "nearest" = "linear", repeat = false, mipmaps = false) {
       const image = new Image();
       image.src = url;
       await image.decode();
@@ -120,10 +120,11 @@ export function createRenderer(canvas: HTMLCanvasElement) {
         gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image,
       );
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, sampling);
+      if (mipmaps) gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mipmaps ? gl.LINEAR_MIPMAP_LINEAR : sampling);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, sampling);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
       gl.bindTexture(gl.TEXTURE_2D, null);
       return texture;
     },
@@ -136,8 +137,17 @@ export function createRenderer(canvas: HTMLCanvasElement) {
       ff.setViewMatrix(camera.view);
       ff.setProjectionMatrix(camera.projection);
       gl.activeTexture(gl.TEXTURE0 + TEXTURE_UNIT);
+      // Sky first, with no depth writes: it can never hide world geometry.
+      gl.disable(gl.DEPTH_TEST);
+      gl.depthMask(false);
+      gl.disable(gl.CULL_FACE);
+      for (const object of objects) if (object.sky) drawObject(object);
+      gl.enable(gl.CULL_FACE);
+      gl.depthMask(true);
+      gl.enable(gl.DEPTH_TEST);
       const transparent: SceneObject[] = [];
       for (const object of objects) {
+        if (object.sky) continue;
         if (object.transparent) transparent.push(object);
         else drawObject(object);
       }
