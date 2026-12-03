@@ -27,40 +27,14 @@ function createTargetObjects(
   currentPosition: Vec3,
   metal: WebGLTexture,
 ): SceneObject[] {
-  const [x, y, z] = currentPosition;
-  const objects: SceneObject[] = [];
-  const supportHeight = Math.max(2.8, y - 1.3);
-  objects.push({
-    mesh: "box",
-    model: transform([x, 0.35, z], [1.3, 0.7, 1.3]),
-    color: [0.35, 0.36, 0.38],
-    texture: metal,
-  });
-  objects.push({
-    mesh: "cylinder",
-    model: transform([x, supportHeight / 2, z], [0.18, 0.18, supportHeight]),
-    color: [0.78, 0.79, 0.82],
-    texture: metal,
-  });
-  objects.push({
+  // The floating sphere is exactly the same shape as the hit volume.
+  // Do not add decorative supports or discs outside the collision geometry.
+  return [{
     mesh: "sphere",
-    model: transform([x, y, z], [target.radius, target.radius, target.radius]),
+    model: transform(currentPosition, [target.radius, target.radius, target.radius]),
     color: [0.94, 0.83, 0.36],
     texture: metal,
-  });
-  objects.push({
-    mesh: "cylinder",
-    model: transform([x, y, z], [target.radius * 1.05, target.radius * 1.05, 0.12]),
-    color: [0.96, 0.97, 0.99],
-    texture: metal,
-  });
-  objects.push({
-    mesh: "cylinder",
-    model: transform([x, y, z], [target.radius * 0.58, target.radius * 0.58, 0.1]),
-    color: [0.55, 0.23, 0.18],
-    texture: metal,
-  });
-  return objects;
+  }];
 }
 
 function createParkedTankObjects(
