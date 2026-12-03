@@ -260,3 +260,35 @@ assert.equal(visibleInFrustum({mesh:"sphere",model:modelAt(1.9,0,0)},planes),tru
 assert.equal(visibleInFrustum({mesh:"cylinder",model:modelAt(0,0,1.8)},planes),true);
 assert.equal(visibleInFrustum({mesh:"box",model:modelAt(0,0,3)},planes),false);
 console.log("OK: conservative frustum culling keeps partially visible meshes.");
+
+const { targetMotionEnvelope } = require("../src/game/targets.ts");
+const hardState = createGameState("hard", 2001);
+const initialHardSeed = hardState.layout.seed;
+updateGameState(hardState, {...noInput(), reset:true},0);
+assert.equal(hardState.difficulty,"hard");
+assert.notEqual(hardState.layout.seed,initialHardSeed);
+for (let seed=1; seed<=100; seed++) {
+  const layout = generateBattlefield("extreme",seed);
+  for (let index=0;index<3;index++) {
+    const base=layout.targets[index].position;
+    const [maxX,maxZ]=targetMotionEnvelope("extreme");
+    const at=t=>getTargetPosition(index,"extreme",t,layout.targets,seed);
+    assert.notEqual(at(1)[2],base[2]);
+    for (let step=0;step<5;step++) {
+      const t=step*3.4;
+      assert.deepEqual(at(t+2.5),at(t+3.3),"target must pause");
+      assert.ok(Math.hypot(...at(t+3.4).map((v,i)=>v-at(t+3.4-1e-6)[i]))<1e-4,"continuous waypoints");
+    }
+    for(let t=0;t<20;t+=0.1) {
+      const pos=at(t);
+      assert.ok(Math.abs(pos[0]-base[0])<=maxX+1e-8);
+      assert.ok(Math.abs(pos[2]-base[2])<=maxZ+1e-8);
+      assert.equal(pos[1],base[1]);
+      if(index<2) {
+        const next=getTargetPosition(index+1,"extreme",t,layout.targets,seed);
+        assert.ok(Math.hypot(...pos.map((v,i)=>v-next[i]))>2*layout.targets[index].radius);
+      }
+    }
+  }
+}
+console.log("OK: hard retains lateral motion; extreme uses continuous seeded XZ waypoints and pauses.");

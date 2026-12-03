@@ -157,6 +157,7 @@ export function createScene(
       state.difficulty,
       state.targetTime,
       state.layout.targets,
+      state.layout.seed,
     );
     objects.push(...createTargetObjects(target, position, textures.metal));
   }

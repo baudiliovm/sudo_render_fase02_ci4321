@@ -158,6 +158,7 @@ export function updateGameState(
           state.difficulty,
           state.targetTime + (shotTime - shot.elapsed),
           state.layout.targets,
+          state.layout.seed,
         ),
       getSolidBounds(state.layout),
     );

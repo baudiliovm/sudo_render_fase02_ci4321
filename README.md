@@ -75,3 +75,7 @@ El video de entrega debe mostrar las tres cámaras, el HUD, el cambio de color, 
 El frustum culling descarta mallas 3D completamente fuera de las seis caras del volumen de visión; no afecta la física ni el HUD. Se reutilizan las matrices de la interfaz mientras sus datos no cambian. FixedFunction no se modifica: la opción `?debug=1` activa las validaciones por dibujo para verificar la consola; el modo normal realiza una comprobación periódica de errores GL.
 
 Para medir durante movimiento continuo, abrir `/?perf=1` y observar los mensajes de consola cada dos segundos. `rafFPS` es la frecuencia de callbacks, `renderedFPS` son los renders efectivos (puede bajar al estar quieto), `drawsPerRender` y `culledPerRender` cuentan dibujos y descartes, `cpuMsPerTick` mide tiempo de CPU de la lógica y envío de comandos, no tiempo de GPU. Comparar `/?perf=1&cull=0` en la misma cámara y trayectoria. Si la carga de píxeles es alta, `/?scale=0.75&perf=1` reduce la resolución interna sin cambiar el tamaño lógico del HUD.
+
+## Niveles ampliados
+
+Normal conserva los blancos originales. Difícil hereda la oscilación lateral del antiguo Extremo, con posiciones iniciales más separadas y un escenario nuevo al reiniciar. Extremo utiliza puntos de paso reproducibles por semilla, con desplazamiento horizontal en X y Z, aceleración y frenado mediante smoothstep, velocidad variable y pausas entre trayectos. El mismo cálculo temporal se utiliza al dibujar los objetivos y al detectar impactos. `R` mantiene el nivel seleccionado.

@@ -70,18 +70,18 @@ function randomIn(rng: () => number, min: number, max: number): number {
 }
 
 function generateTargets(difficulty: Difficulty, seed: number): TargetPlacement[] {
-  if (difficulty !== "extreme") return TARGET_BASES.map((target) => ({ ...target }));
+  if (difficulty === "normal") return TARGET_BASES.map((target) => ({ ...target }));
   const rng = mulberry32(seed ^ 0xa51c9e33);
   return TARGET_BASES.map((target, index) => {
     const [x, y, z] = target.position;
-    const lane = index === 0 ? 3.4 : index === 1 ? 2.8 : 2.3;
-    const depth = index === 0 ? 1.2 : index === 1 ? 1.7 : 2.1;
+    const spread = difficulty === "hard" ? 1.65 : 2.3;
+    const depth = index * 1.6;
     return {
       radius: target.radius,
       position: [
-        x + randomIn(rng, -lane, lane),
+        x * spread + randomIn(rng, -1.8, 1.8),
         y,
-        z + randomIn(rng, -depth, depth),
+        z - depth + randomIn(rng, -1.0, 1.0),
       ],
     };
   });
@@ -202,7 +202,8 @@ function nearHomage(x: number, z: number, width: number, depth: number): boolean
 }
 
 export function nextBattlefieldSeed(previousSeed: number, difficulty: Difficulty): number {
-  return difficulty === "normal" ? 1001 : difficulty === "hard" ? 2001 : (previousSeed + 1) >>> 0;
+  if (difficulty === "normal") return 1001;
+  return previousSeed === 0 ? (difficulty === "hard" ? 2001 : 3001) : (previousSeed + 1) >>> 0;
 }
 
 export function generateBattlefield(
