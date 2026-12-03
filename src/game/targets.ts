@@ -15,6 +15,8 @@ function unit(seed: number, index: number, step: number, channel: number): numbe
 }
 
 const SLOT = 3.4;
+// Advance only the extreme motion clock, preserving its spatial envelope.
+const EXTREME_SPEED = 2.4;
 
 function boundary(seed: number, index: number, step: number): number {
   return step === 0 ? 0 : step * SLOT + (unit(seed, index, step, 3) - 0.5) * 1.3;
@@ -38,7 +40,7 @@ export function getTargetPosition(
 ): Vec3 {
   const [x, y, z] = bases[index].position;
   if (difficulty === "normal") return [x, y, z];
-  const t = Math.max(0, time);
+  const t = Math.max(0, time) * (difficulty === "extreme" ? EXTREME_SPEED : 1);
   if (difficulty === "hard") {
     const direction = index % 2 === 0 ? 1 : -1;
     return [x + direction * 2.25 * Math.sin(1.45 * (1 + index * 0.12) * t), y, z];
@@ -62,7 +64,7 @@ export function getTargetPosition(
 
   // A monotone time warp: varying speed, no mandatory zero-speed endpoints.
   // At the next waypoint the direction can reverse abruptly.
-  const amplitude = 0.60 + 0.30 * unit(seed, index, step, 7);
+  const amplitude = 0.35 + 0.25 * unit(seed, index, step, 7);
   const phase = 2 * Math.PI * unit(seed, index, step, 8);
   const progress = u + amplitude * (Math.sin(2 * Math.PI * u + phase) - Math.sin(phase)) / (2 * Math.PI);
   const a = waypoint(seed, index, step - 1), b = waypoint(seed, index, step);

@@ -268,6 +268,7 @@ updateGameState(hardState, {...noInput(), reset:true},0);
 assert.equal(hardState.difficulty,"hard");
 assert.notEqual(hardState.layout.seed,initialHardSeed);
 let totalStationary = 0;
+let extremeDistance = 0, hardDistance = 0;
 for (let seed=1; seed<=100; seed++) {
   const layout = generateBattlefield("extreme",seed);
   for (let index=0;index<3;index++) {
@@ -282,14 +283,19 @@ for (let seed=1; seed<=100; seed++) {
       const prev=at(t-0.02), pos=at(t);
       const distance=Math.hypot(...pos.map((v,i)=>v-prev[i]));
       const speed=distance/0.02;
-      assert.ok(distance<0.25,"no position jumps");
+      // The faster clock raises the maximum continuous speed, not the spatial envelope.
+      assert.ok(distance<0.40,"no position jumps");
+      extremeDistance += distance;
+      const hardNow = getTargetPosition(index,"hard",t,layout.targets,seed);
+      const hardPrev = getTargetPosition(index,"hard",t-0.02,layout.targets,seed);
+      hardDistance += Math.hypot(...hardNow.map((v,i)=>v-hardPrev[i]));
       if (distance<1e-9) {
         stationary++; run++; longest=Math.max(longest,run);
       } else {
         run=0; minSpeed=Math.min(minSpeed,speed); maxSpeed=Math.max(maxSpeed,speed);
       }
     }
-    assert.ok(longest<=10,"holds at most 0.20 seconds");
+    assert.ok(longest<=5,"holds at most 0.10 seconds");
     assert.ok(stationary<=70,"stationary samples at most 7% of time");
     assert.ok(maxSpeed>2*minSpeed,"variable speed");
     totalStationary += stationary;
@@ -305,5 +311,6 @@ for (let seed=1; seed<=100; seed++) {
     }
   }
 }
+assert.ok(extremeDistance>1.35*hardDistance,"extreme is substantially faster than hard on average");
 assert.ok(totalStationary>0 && totalStationary<9000,"rare brief pauses across seeded layouts");
 console.log("OK: hard retains lateral motion; extreme uses continuous seeded XZ waypoints and pauses.");
