@@ -339,3 +339,32 @@ assert.equal(projectileBoxContact({origin:[0,2,0],velocity:[0,0,-22],elapsed:0},
 const under = {...createGameState(), x:0,z:-5.5,elevation:5};
 assert.equal(blockedAgainst(under,[elevated]),false);
 console.log("OK: weighted layouts preserve swept target clearance; elevated solids stop shots but allow passage below.");
+
+// Drone visuals must fit the original elevated collision volume.
+const { createObstacles } = require("../src/scene/obstacles.ts");
+const { createBox, createCylinder } = require("../src/rendering/geometry.ts");
+const droneMeshes = { box: createBox(), cylinder: createCylinder() };
+const dummyTexture = {};
+for (let seed = 1; seed <= 100; seed++) {
+  const drones = generateBattlefield("extreme", seed).obstacles.filter(o => o.kind === "air");
+  assert.equal(drones.length, 2);
+  for (const drone of drones) {
+    const bounds = getObstacleBounds([drone])[0];
+    const parts = createObstacles(dummyTexture, dummyTexture, [drone], dummyTexture);
+    assert.equal(parts.filter(p => p.mesh === "cylinder").length, 4);
+    assert.equal(parts.filter(p => p.unlit).length, 1);
+    for (const part of parts) {
+      const { vertices } = droneMeshes[part.mesh];
+      const m = part.model;
+      for (let i = 0; i < vertices.length; i += 8) {
+        for (let axis = 0; axis < 3; axis++) {
+          const v = m[axis] * vertices[i] + m[4 + axis] * vertices[i + 1] +
+            m[8 + axis] * vertices[i + 2] + m[12 + axis];
+          assert.ok(v >= bounds.min[axis] - 1e-5 && v <= bounds.max[axis] + 1e-5,
+            "Drone mesh exceeds its collision volume");
+        }
+      }
+    }
+  }
+}
+console.log("OK: 200 drones have four rotors and every mesh vertex fits the elevated AABB.");
