@@ -11,7 +11,7 @@ export const TURRET = {
 } as const;
 
 export function getTankTransforms(pose: TankPose) {
-  const body = mat4.fromTranslation(mat4.create(), [pose.x, 0, pose.z]);
+  const body = mat4.fromTranslation(mat4.create(), [pose.x, pose.y, pose.z]);
   mat4.rotateY(body, body, pose.bodyYaw);
   const turret = mat4.translate(mat4.create(), body, [
     0,

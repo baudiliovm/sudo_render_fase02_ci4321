@@ -3,6 +3,7 @@ export type Vec3 = readonly [number, number, number];
 export interface TankPose {
   x: number;
   z: number;
+  y: number;
   /** Body orientation and relative turret orientation, in radians. */
   bodyYaw: number;
   turretYaw: number;
@@ -39,6 +40,7 @@ export interface ActiveProjectile {
 export interface GameState extends TankPose {
   cameraMode: CameraMode;
   colorIndex: number;
+  fall: { elapsed: number; vx: number; vz: number } | null;
   powerLevel: PowerLevel;
   projectile: ActiveProjectile | null;
   hitTargets: boolean[];

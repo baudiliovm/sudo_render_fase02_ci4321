@@ -35,7 +35,7 @@ Abre la dirección local que muestra Vite. Para compilar, ejecuta `npm run build
 | `V` | Cambiar el color del metal del tanque |
 | `7` / `8` / `9` | Elegir dificultad Normal, Difícil o Extremo |
 
-El objetivo es acertar a los tres blancos. La cámara inicial sigue al tanque y la interfaz muestra la cámara, los aciertos y la fuerza. La bala vuelve a estar disponible después de tocar un blanco o el suelo. En las dificultades Difícil y Extremo los blancos se desplazan mientras se juega. Los arbustos se orientan hacia la cámara y el tanque y la bala pueden atravesarlos.
+El objetivo es acertar a los tres blancos. La cámara inicial sigue al tanque y la interfaz muestra la cámara, los aciertos y la fuerza. La bala vuelve a estar disponible después de tocar un blanco o el suelo. En las dificultades Difícil y Extremo los blancos se desplazan mientras se juega. Los arbustos se orientan hacia la cámara y el tanque y la bala pueden atravesarlos. Las cajas y muros son sólidos para el chasis; los proyectiles no se bloquean con ellos. Si el centro del tanque sale del terreno, comienza una caída por gravedad y la partida se reinicia al descender 12 unidades.
 
 ## Verificación
 

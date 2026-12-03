@@ -14,11 +14,11 @@ export interface SceneCamera {
 export function getCamera(pose: TankPose, aspect: number, mode: CameraMode): SceneCamera {
   const perspective = () => mat4.perspective(mat4.create(), Math.PI * 55 / 180, aspect, 0.1, 220);
   if (mode === "top") {
-    const eye: Vec3 = [pose.x, 65, pose.z];
+    const eye: Vec3 = [pose.x, pose.y + 65, pose.z];
     const halfHeight = 30;
     return {
       mode, eye,
-      view: mat4.lookAt(mat4.create(), eye, [pose.x, 0, pose.z], [0, 0, -1]),
+      view: mat4.lookAt(mat4.create(), eye, [pose.x, pose.y, pose.z], [0, 0, -1]),
       projection: mat4.ortho(mat4.create(), -halfHeight * aspect, halfHeight * aspect, -halfHeight, halfHeight, 0.1, 220),
     };
   }
@@ -32,7 +32,7 @@ export function getCamera(pose: TankPose, aspect: number, mode: CameraMode): Sce
     return { mode, eye, view: mat4.lookAt(mat4.create(), eye, target, up), projection: perspective() };
   }
   const sin = Math.sin(pose.bodyYaw), cos = Math.cos(pose.bodyYaw);
-  const eye: Vec3 = [pose.x + sin * 18, 11, pose.z + cos * 18];
-  const target: Vec3 = [pose.x - sin * 16, 4, pose.z - cos * 16];
+  const eye: Vec3 = [pose.x + sin * 18, pose.y + 11, pose.z + cos * 18];
+  const target: Vec3 = [pose.x - sin * 16, pose.y + 4, pose.z - cos * 16];
   return { mode, eye, view: mat4.lookAt(mat4.create(), eye, target, [0, 1, 0]), projection: perspective() };
 }

@@ -10,7 +10,7 @@ export function tankBounds(pose: TankPose): Aabb {
   const s = Math.abs(Math.sin(pose.bodyYaw));
   const hx = (CHASSIS.width * c + CHASSIS.length * s) / 2;
   const hz = (CHASSIS.width * s + CHASSIS.length * c) / 2;
-  return { min: [pose.x - hx, 0, pose.z - hz], max: [pose.x + hx, 1.32, pose.z + hz] };
+  return { min: [pose.x - hx, pose.y, pose.z - hz], max: [pose.x + hx, pose.y + 1.32, pose.z + hz] };
 }
 
 export const obstacleBounds: readonly Aabb[] = OBSTACLES.map(o => ({

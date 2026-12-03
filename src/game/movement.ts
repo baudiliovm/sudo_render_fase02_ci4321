@@ -1,13 +1,9 @@
-import { AIMING, CHASSIS } from "../config/gameplay";
-import { GROUND } from "../config/scene";
+import { AIMING } from "../config/gameplay";
 import { blocked } from "./collision";
 import type { AimingInput, TankPose } from "./types";
 
 export function moveTank(pose: TankPose, input: AimingInput, dt: number): TankPose {
-  const next = { ...pose };
-  const clearance = Math.hypot(CHASSIS.width, CHASSIS.length) / 2;
-  const xLimit = GROUND.size[0] / 2 - clearance;
-  const zLimit = GROUND.size[2] / 2 - clearance;
+  const next: TankPose = { x: pose.x, y: pose.y, z: pose.z, bodyYaw: pose.bodyYaw, turretYaw: pose.turretYaw, elevation: pose.elevation };
   // Short substeps prevent tunneling through an obstacle during a slow frame.
   const steps = Math.max(1, Math.ceil(dt * 60));
   const h = dt / steps;
@@ -17,8 +13,8 @@ export function moveTank(pose: TankPose, input: AimingInput, dt: number): TankPo
     if (!blocked({ ...next, bodyYaw: yaw })) next.bodyYaw = yaw;
     const distance = input.drive * AIMING.movementSpeed * h;
     const direction = next.bodyYaw === yaw ? heading : next.bodyYaw;
-    const x = Math.max(GROUND.center[0] - xLimit, Math.min(GROUND.center[0] + xLimit, next.x - Math.sin(direction) * distance));
-    const z = Math.max(GROUND.center[2] - zLimit, Math.min(GROUND.center[2] + zLimit, next.z - Math.cos(direction) * distance));
+    const x = next.x - Math.sin(direction) * distance;
+    const z = next.z - Math.cos(direction) * distance;
     // Test each axis independently to allow sliding along obstacle edges.
     if (!blocked({ ...next, x })) next.x = x;
     if (!blocked({ ...next, z })) next.z = z;

@@ -43,6 +43,12 @@ export function createScene(
       texture: textures.terrain,
       textureMatrix: mat3.fromScaling(mat3.create(), [20, 30]),
     },
+    {
+      mesh: "box",
+      model: transform([GROUND.center[0], -1.51, GROUND.center[2]], [GROUND.size[0], 3, GROUND.size[2]]),
+      color: [0.53, 0.43, 0.32],
+      texture: textures.stone,
+    },
   ];
   for (const [index, target] of TARGETS.entries()) {
     if (state.hitTargets[index]) continue;

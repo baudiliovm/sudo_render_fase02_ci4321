@@ -1,5 +1,5 @@
-import { AIMING } from "../config/gameplay";
-import { TANK_COLORS, TARGETS } from "../config/scene";
+import { AIMING, PROJECTILE } from "../config/gameplay";
+import { GROUND, TANK_COLORS, TARGETS } from "../config/scene";
 import { moveTank } from "./movement";
 import { firstImpact, launchProjectile } from "./physics";
 import { getTargetPosition } from "./targets";
@@ -9,6 +9,8 @@ export function createGameState(): GameState {
   return {
     x: 0,
     z: 0,
+    y: 0,
+    fall: null,
     bodyYaw: 0,
     turretYaw: 0,
     elevation: AIMING.initialElevation,
@@ -60,18 +62,37 @@ export function updateGameState(
     changed = true;
   }
 
-  const nextPose = moveTank(state, input, dt);
-  if (
-    nextPose.x !== state.x ||
-    nextPose.z !== state.z ||
-    nextPose.bodyYaw !== state.bodyYaw ||
-    nextPose.turretYaw !== state.turretYaw ||
-    nextPose.elevation !== state.elevation
-  ) {
-    Object.assign(state, nextPose);
+  if (state.fall !== null) {
+    state.fall.elapsed += dt;
+    state.x += state.fall.vx * dt;
+    state.z += state.fall.vz * dt;
+    state.y = -0.5 * PROJECTILE.gravity * state.fall.elapsed ** 2;
+    if (state.y < -12) {
+      resetGameState(state);
+      onEvent?.({ kind: "reset" });
+      return true;
+    }
     changed = true;
+  } else {
+    const nextPose = moveTank(state, input, dt);
+    if (
+      nextPose.x !== state.x ||
+      nextPose.z !== state.z ||
+      nextPose.bodyYaw !== state.bodyYaw ||
+      nextPose.turretYaw !== state.turretYaw ||
+      nextPose.elevation !== state.elevation
+    ) {
+      Object.assign(state, nextPose);
+      changed = true;
+    }
+    if (Math.abs(state.x - GROUND.center[0]) > GROUND.size[0] / 2 ||
+        Math.abs(state.z - GROUND.center[2]) > GROUND.size[2] / 2) {
+      const speed = input.drive * AIMING.movementSpeed;
+      state.fall = { elapsed: 0, vx: -Math.sin(state.bodyYaw) * speed, vz: -Math.cos(state.bodyYaw) * speed };
+      changed = true;
+    }
   }
-  if (input.fire && state.projectile === null) {
+  if (input.fire && state.projectile === null && state.fall === null) {
     state.projectile = launchProjectile(state, state.powerLevel);
     state.shotsFired++;
     onEvent?.({
