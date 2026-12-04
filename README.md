@@ -90,7 +90,7 @@ Normal conserva los blancos originales. Difícil hereda la oscilación lateral d
 
 Los niveles superiores seleccionan obstáculos mediante un conjunto de candidatos con puntuación: proximidad al blanco, posición delante de él, alineación y variación por ruido. Se reservan las zonas de movimiento de los blancos, el inicio, las filas de tanques y el homenaje. En Difícil dos de los diez obstáculos y en Extremo cuatro de los doce son drones de reconocimiento en vuelo oscilante suave, modelados con cajas y cuatro rotores cilíndricos, reutilizando la textura metálica. La AABB se traslada junto con cada dron: el tanque puede pasar por debajo incluso con el cañón elevado, y un proyectil que toque su volumen se bloquea. Se reserva todo el recorrido de los drones al generar el terreno. Los impactos contra drones se calculan con tramos de movimiento relativo a 240 Hz o más, independientes del ritmo de renderizado. La AABB es conservadora e incluye los huecos entre las piezas del dron. Las matrices de los drones se almacenan en caché y solo se modifica su traslación por fotograma; no se animan los rotores. La separación de los sólidos facilita rutas alternativas, aunque no constituye una prueba formal de alcanzabilidad de todos los blancos para cualquier semilla.
 
-## SHAW vs. KWEH
+## Ambientación y estética
 
 Un homenaje no oficial a Hollow Knight y Final Fantasy: dos facciones se enfrentan al fondo del campo de tiro. Hornet comanda la izquierda y Chocobo la derecha, identificados por estandartes con una máscara y un cristal geométricos. El jugador es un participante neutral que debe acertar a los tres blancos. Ambos comandantes son decorativos, se construyen con primitivas propias y tienen espacios reservados en la generación procedural.
 
