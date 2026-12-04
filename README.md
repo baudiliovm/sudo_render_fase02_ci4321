@@ -63,7 +63,9 @@ Esta prueba simula 30 y 144 FPS para comprobar los disparos en las tres dificult
 
 ## Video de defensa
 
-El video de entrega debe mostrar las tres cámaras, el HUD, el cambio de color, las texturas, los billboards, las colisiones y la caída. Duración exigida: de 5 a 10 minutos.
+[Video de presentación de la fase 2](https://www.youtube.com/watch?v=xeGKRBnHmdI)
+
+El video de la entrega muestra las tres cámaras, el HUD, el cambio de color, las texturas, los billboards, las colisiones y la caída. Y dura 9:52 minutos.
 
 ## Referencias
 
